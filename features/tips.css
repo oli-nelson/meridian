@@ -1,0 +1,7 @@
+#flight-tip{position:fixed;right:2vw;top:max(66px,10.5vh);width:clamp(240px,23vw,344px);padding:13px 15px 15px;z-index:3;pointer-events:none;color:#edfaff;font:600 clamp(15px,1.22vw,18px)/1.27 Raj,Arial,sans-serif;background:linear-gradient(112deg,#061623f7,#081d29eb);border-left:2px solid #85eaff;box-shadow:0 6px 25px #0005}
+#flight-tip header{display:flex;align-items:center;justify-content:space-between;margin:0 0 7px;padding:0;border:0;text-transform:uppercase;gap:8px;font:500 11px Plex,monospace;letter-spacing:1.3px;color:#90edff}
+#flight-tip small{color:#afc8cf;font-size:10px}
+#flight-tip i{position:absolute;height:2px;bottom:0;left:0;right:0;background:#80e7ff88;transform-origin:left}
+#flight-tip[hidden],#menu:not([hidden])~#flight-tip{display:none}
+#flight-tip.racing{top:clamp(139px,min(12.4vw,21.5vh),252px)}
+@media(max-width:730px),(max-height:490px){#flight-tip{right:7px;top:58px;width:min(240px,44vw);padding:9px 10px;font-size:14px}#flight-tip header{font-size:10px}#flight-tip small{display:none}}

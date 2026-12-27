@@ -1,0 +1,4 @@
+interface:
+  display_name: "Meridian Capture"
+  short_description: "Stage, record and verify frame-accurate Meridian footage"
+  default_prompt: "Use $meridian-capture to stage and record a shot in Meridian and verify its timing."

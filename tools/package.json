@@ -1,0 +1,13 @@
+{
+  "name": "meridian-tools",
+  "private": true,
+  "description": "Browser driver for offline Meridian recording and regression tests",
+  "scripts": {
+    "test": "node score-test.cjs && node flight-test.cjs && node mission-test.cjs && npm run test:racing",
+    "test:racing": "node airflow-test.cjs && node thrusters-test.cjs && node vortices-test.cjs && node circuit-test.cjs && node path-test.cjs && node grid-test.cjs && node racing-mode-test.cjs && node commentary-test.cjs && node grandprix-test.cjs && node replay-test.cjs",
+    "test:capture": "node capture-test.cjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

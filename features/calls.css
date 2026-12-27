@@ -1,0 +1,40 @@
+#incoming-call{
+ --link:var(--c);position:fixed;right:2vw;top:max(66px,10.5vh);z-index:4;
+ width:clamp(264px,23vw,344px);padding:11px 15px 15px;
+ background:linear-gradient(112deg,#061721fc,#071622ed);
+ border:1px solid #426273;border-left:3px solid var(--link);
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+ color:#f0f9ff;line-height:1.15;pointer-events:none
+}
+#incoming-call[data-source=nia]{--link:#ffbd71}
+#incoming-call[data-source=pip]{--link:#8afac4}
+#incoming-call[hidden],#menu:not([hidden])~#incoming-call,body.grading #incoming-call{display:none}
+#incoming-call.race{top:clamp(139px,min(12.4vw,21.5vh),252px)}
+#incoming-call .band{display:flex;align-items:center;gap:6px;color:var(--link);font:500 11px Plex,monospace;text-transform:uppercase;letter-spacing:1px}
+#incoming-call svg{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;width:22px}
+#incoming-call span{margin-left:auto;color:#b1ccdb;font-size:10px;letter-spacing:.6px}
+#incoming-call strong{display:block;font:700 clamp(20px,1.58vw,24px)/1.1 Raj,Arial,sans-serif;margin:7px 0 2px}
+#incoming-call small{display:block;font-size:10px;color:var(--link)}
+#incoming-call p{margin:8px 0 11px;color:#d4e5ef;font-size:clamp(16px,1.2vw,19px)}
+#incoming-call button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px;width:100%;padding:5px 7px;pointer-events:auto;
+ background:#102a38;border:1px solid var(--link);font:700 17px Raj,Arial,sans-serif;text-transform:none;color:white;letter-spacing:.2px}
+#incoming-call kbd{font:500 13px Plex,monospace;text-transform:uppercase;background:var(--link);color:#001019;border:0;padding:4px 8px}
+#incoming-call button:is(:hover,:focus-visible){background:#205167}
+#incoming-call:not([hidden])~#flight-tip{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #incoming-call:not(.quiet){animation:call-in .38s ease-out}
+ #incoming-call:not(.quiet) svg{animation:ring-signal 1.65s ease-in-out infinite}
+ #incoming-call:not(.quiet) kbd{animation:key-pulse 1.65s ease-in-out 4}
+}
+@keyframes call-in{from{transform:translateX(20px);opacity:0}}
+@keyframes ring-signal{50%{opacity:.5}}
+@keyframes key-pulse{50%{box-shadow:0 0 13px var(--link)}}
+@media(max-width:730px),(max-height:490px){
+ #incoming-call{right:7px;top:58px;width:min(254px,47vw);padding:8px 9px}
+ #incoming-call .band{font-size:10px;letter-spacing:.4px}
+ #incoming-call strong{font-size:18px}
+ #incoming-call p{font-size:14px}
+ #incoming-call button{font-size:14px;gap:6px}
+ #incoming-call kbd{font-size:11px;padding:4px}
+}
+@media(max-width:480px){#incoming-call span{display:none}#incoming-call button{font-size:13px;gap:4px;padding-inline:0}}

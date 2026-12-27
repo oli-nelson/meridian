@@ -1,0 +1,21 @@
+#developer-tools .select-mission{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 5px}
+#developer-tools .select-mission:first-child{margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#developer-tools .grow{min-width:min(100%,180px)}
+#developer-tools label{min-width:78px;color:var(--c);font:500 12px Plex,monospace;text-transform:uppercase;letter-spacing:1px}
+#developer-tools select{
+ background:#0b2232;border:1px solid #53707f;color:#edfaff;font:700 17px Raj,Arial,sans-serif;
+ flex:1 1 200px;min-width:0;max-width:100%;height:36px;padding:4px 8px;cursor:pointer
+}
+#developer-tools #scene-choice{flex-basis:160px}
+#developer-tools select:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+#developer-tools .select-mission+ p{margin-left:88px;font-size:16px}
+#developer-tools .dev-wallet{margin-bottom:0;border-top:1px solid var(--line);padding-top:10px}
+#developer-tools .dev-wallet output{font:500 15px Plex,monospace}
+#developer-tools a{color:var(--a)}
+@media(max-width:720px){
+ #developer-tools .select-mission{gap:7px}
+ #developer-tools .select-mission label{flex-basis:100%}
+ #developer-tools .select-mission+ p{margin-left:0}
+ #developer-tools .select-mission select,#developer-tools .select-mission #scene-choice{flex-basis:100%}
+ #developer-tools .grow{min-width:min(100%,130px)}
+}

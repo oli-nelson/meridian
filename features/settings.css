@@ -1,0 +1,101 @@
+#panel:has(>#settings){
+ width:min(820px,95vw);padding:0;overflow:hidden;border-color:#446475;border-top:2px solid var(--c);
+ background:linear-gradient(123deg,#102431fa,#07141efa 70%);box-shadow:0 20px 85px #000b
+}
+#settings{
+ --edge:clamp(16px,3vw,32px);--gap:clamp(16px,3vw,38px);
+ display:flex;flex-direction:column;height:min(562px,92dvh);max-height:calc(96vh - 4px)
+}
+#settings button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px}
+#settings button svg{flex:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#settings button:focus-visible,#settings input:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+#settings header{padding:21px var(--edge) 14px;gap:13px;margin:0}
+#settings h1{color:#f2fcff;font-size:34px;letter-spacing:.3px}
+#settings [data-do=close]{padding:6px 9px;background:transparent;color:#aac7d5;border-color:#466575}
+#settings [data-do=close]:is(:hover,:focus-visible){color:white;border-color:var(--c)}
+#settings nav{display:flex;padding-inline:var(--edge);gap:clamp(15px,3vw,34px);border-bottom:1px solid var(--line)}
+#settings [role=tab]{background:none;border:0;border-bottom:2px solid transparent;color:#a6c0cd;padding:10px 0 12px}
+#settings [role=tab][aria-selected=true]{color:var(--c);border-color:currentColor}
+#settings [role=tab]:hover{color:white}
+#settings [role=tab]:focus-visible{outline:none;border-color:var(--c);box-shadow:0 2px var(--c)}
+#settings [role=tabpanel]{padding:21px var(--edge);flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#settings [hidden],#settings .setting-row[hidden]{display:none}
+#prefs-general,#prefs-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;align-content:start}
+#prefs-general{align-content:space-between;padding-bottom:30px}
+.race-settings #prefs-general{align-content:start}
+#settings.race-settings{height:min(470px,94dvh)}
+#settings.race-settings:has(#playerName){height:min(494px,94dvh)}
+#settings h2{color:var(--c);font:500 13px Plex,monospace;letter-spacing:1.4px;margin-bottom:8px}
+#settings .display-prefs,#settings .character-tones{grid-column:1/-1}
+#settings .setting-row,#settings .range-control{display:flex;align-items:center;gap:12px}
+#settings .range-control{flex:1;min-width:0}
+#settings .setting-row label{flex:0 0 138px;cursor:pointer}
+#settings .setting-row button{padding:7px 11px}
+#settings .setting-row button:has(svg){margin-left:10px;min-width:125px}
+#settings .setting-row small{font-size:11px;letter-spacing:.4px;padding:0}
+#settings .setting-row input{width:0;flex:1;min-width:30px;margin:0;height:28px;accent-color:var(--c);cursor:pointer}
+#settings .setting-row output{min-width:4ch;color:var(--c);font:500 14px Plex,monospace;text-align:right}
+#settings [role=switch]{
+ width:100%;padding:0;min-height:43px;justify-content:space-between;font:600 18px Raj,Arial,sans-serif;
+ text-transform:none;letter-spacing:0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--p)
+}
+#settings [role=switch]:is(:hover,:focus-visible){color:white;background:#7ed9f30c}
+#settings [role=switch] span{display:flex;align-items:center;gap:10px;color:#93acb9;font:500 12px Plex,monospace;text-transform:uppercase;letter-spacing:.5px}
+#settings [role=switch] span:after{content:"";width:32px;height:16px;border-radius:9px;background:radial-gradient(circle at 8px,#c7d7e2 5px,transparent 6px),#425565}
+#settings [role=switch][aria-checked=true] span{color:var(--g)}
+#settings [role=switch][aria-checked=true] span:after{background:radial-gradient(circle at 24px,#06232c 5px,transparent 6px),var(--g)}
+#settings [role=switch]:disabled{opacity:.68}
+#settings [role=switch]:disabled span{font-size:10px;text-align:right;max-width:15ch}
+#settings .character-tones [role=switch]{width:auto;min-height:34px;padding:0;gap:18px;border:0;margin-right:10px}
+#settings .music-level{border-bottom:1px solid var(--line);min-height:43px}
+#settings .music-level label{flex:none;font:600 18px Raj,Arial,sans-serif;color:var(--p)}
+#settings .music-level [role=switch]{width:auto;padding:0;border:0;min-height:34px}
+#settings .player-name{margin:10px 0 5px}
+#settings .player-name label{flex:none}
+#settings .player-name input{
+ height:34px;padding:4px 10px;border:1px solid #416073;border-radius:4px;
+ background:#051520;color:#f2fcff;font:600 17px Raj,Arial,sans-serif;cursor:text;user-select:text
+}
+#settings .player-name input::placeholder{color:#8ba9b9}
+#settings #nameHint{font-size:11px;letter-spacing:.35px}
+#settings .setting-row:has(input:disabled) .range-control{opacity:.55}
+#settings .setting-row input:disabled{cursor:default}
+#settings footer{margin:0;padding:14px var(--edge);justify-content:flex-start;background:#020c1466;gap:10px}
+#settings footer small{margin-left:auto;font-size:11px}
+#settings footer button{background:transparent;border-color:var(--line)}
+#settings footer button:is(:hover,:focus-visible){border-color:var(--c);color:var(--c)}
+#settings footer svg{color:var(--c)}
+#prefs-shortcuts:focus-visible{outline:1px solid var(--c);outline-offset:-2px}
+#prefs-shortcuts section{min-width:0}
+#prefs-shortcuts dl,#prefs-shortcuts dd{margin:0}
+#prefs-shortcuts dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;border-bottom:1px solid var(--line);font-size:17px}
+#prefs-shortcuts dd{text-align:right}
+#prefs-shortcuts kbd{font-size:11px;letter-spacing:.5px;color:#c4e7ef;background:#0e2736}
+@media(max-height:600px){
+ #settings header{padding-block:10px 4px}
+ #settings h1{font-size:26px}
+ #settings footer{padding-block:8px}
+ #settings [role=tabpanel]{padding-block:14px;row-gap:13px}
+ #settings [role=switch]{min-height:37px}
+}
+@media(max-width:720px){
+ #settings{height:min(740px,94dvh)}
+ #settings header{padding-block:14px 6px}
+ #settings h1{font-size:28px}
+ #settings .setting-row{flex-wrap:wrap;justify-content:space-between;gap:8px}
+ #settings .range-control{order:1;flex-basis:100%}
+ #settings .music-level .range-control{order:0;flex-basis:0}
+ #settings .setting-row button:has(svg){min-width:102px;margin-left:0}
+ #settings .character-tones [role=switch]{margin-right:0;gap:8px}
+ #settings button{letter-spacing:.3px;font-size:11px}
+ #prefs-general,#prefs-shortcuts{grid-template-columns:1fr;row-gap:18px;align-content:start}
+ #settings [role=switch]{min-height:38px}
+ #settings footer{padding-block:10px}
+ #settings footer small{letter-spacing:0}
+}
+@media(max-width:520px){
+ #settings nav{justify-content:space-between;gap:6px}
+ #settings [role=tab] svg,#settings footer small{display:none}
+ #settings footer{justify-content:space-between}
+ #settings footer button{padding:6px 9px}
+}

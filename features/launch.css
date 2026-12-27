@@ -1,0 +1,45 @@
+/* A Kestrel over the sunrise, rendered with the flight camera. */
+#preflight{place-content:center start;padding:0 7vw;background-color:#02060a;
+ background-image:linear-gradient(90deg,#01081380,transparent 58%),var(--orbital-dawn);
+ background-size:cover;background-position:50% 50%}
+#preflight section{width:clamp(490px,42vw,800px)}
+#preflight h1{display:flex;align-items:center;gap:.32em;font:600 clamp(54px,5.6vw,106px)/1 Raj,Arial,sans-serif;
+ color:#f1fcff;letter-spacing:.23em;text-shadow:0 0 42px #58cef34d}
+#preflight h1 svg{width:1em;flex:none}
+#preflight nav:not([hidden]){display:flex;gap:12px}
+#preflight nav,#starting{margin-top:clamp(22px,4.4vh,58px)}
+#preflight button{flex:1 0 auto;display:flex;gap:.78em;align-items:center;justify-content:center;white-space:nowrap;
+ font-size:clamp(12px,1vw,18px);letter-spacing:.08em;padding:1.15em .85em;
+ color:#d5f9ff;background:#03101aba;border-color:#95dbeaab;transition:background .18s,color .18s}
+#preflight button svg{fill:currentColor;width:1em}
+#preflight #playGame{background:var(--c);color:#001524;border-color:var(--c)}
+#preflight #playRacing{color:#ffcb87;border-color:#ffc06d;background:#291c12da}
+#preflight button:is(#playGame,#playRacing,#watchTour):hover{background:#fff;color:#021420}
+#preflight button:focus-visible{outline:2px solid white;outline-offset:4px}
+#preflight .bar{margin:0 0 18px}
+#preflight small{text-align:left;color:#c0eefe;text-shadow:0 2px 6px black}
+#preflight~#filmFrame{z-index:21}
+@media(max-aspect-ratio:4/3){
+ #preflight{place-content:end center;padding-bottom:10vh;background-position:85% top;
+ background-image:linear-gradient(0deg,#02060a 7%,#010811ed 28%,transparent 55%),var(--orbital-dawn);
+ background-repeat:no-repeat;background-size:cover,auto 85%}
+ #preflight section{width:min(90vw,540px)}
+ #preflight h1{font-size:min(11.5vw,70px)}
+}
+@media(max-width:545px){
+ #preflight nav{flex-direction:column}
+ #preflight button{min-height:44px}
+}
+@media(max-height:440px){
+ #preflight{padding-bottom:0;place-content:center start;background-size:cover}
+ #preflight section{width:min(92vw,460px)}
+ #preflight h1{font-size:min(9vw,46px)}
+ #preflight button{font-size:10px}
+}
+@media(max-height:440px) and (max-width:760px){
+ #preflight section{width:min(52vw,310px)}
+ #preflight nav{margin-top:16px;flex-direction:column}
+ #preflight nav:not([hidden]){gap:8px}
+ #preflight button{padding:9px;min-height:34px}
+ #preflight h1{font-size:min(7vw,42px)}
+}

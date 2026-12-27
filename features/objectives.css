@@ -1,0 +1,63 @@
+/* Course and mission focus are independent. */
+#objectives{
+ --ink:#96eaff;position:fixed;top:clamp(56px,8.25vh,92px);left:clamp(12px,1.7vw,34px);
+ z-index:2;pointer-events:none;width:clamp(246px,23.3vw,354px);overflow-wrap:anywhere;
+ color:#f0f9ff;text-shadow:0 1px 3px #000b;font-size:clamp(15px,1.18vw,19px);line-height:1.13;
+ filter:drop-shadow(0 3px 10px #0003)
+}
+#objectives[hidden],#menu:not([hidden])~#objectives,body.grading #objectives{display:none}
+#objectives .course,#objectives .mission,#objectives .readout{
+ position:relative;overflow:hidden;padding:.6em .84em .65em .92em;
+ background:linear-gradient(112deg,#061721f2,#051621d9 77%,#071923ba);
+ border-left:2px solid var(--ink)
+}
+#objectives .course{--ink:var(--a);border-bottom:1px solid #97c6d938}
+#objectives .course.blocked{--ink:#ff9986;background:linear-gradient(112deg,#2c161cf5,#101822ed 77%,#071923ba)}
+#objectives .blocked .clear,#objectives .course:not(.blocked) .obstructed{display:none}
+#objectives .detour:not(:empty){margin-top:.34em;font-weight:700}
+#objectives .strip{
+ display:flex;align-items:center;gap:8px;color:var(--ink);letter-spacing:1.2px;
+ text-transform:uppercase;font:500 clamp(10px,.82vw,12px)/1.2 Plex,monospace
+}
+#objectives .strip svg{height:1.18em;fill:none;stroke:currentColor;stroke-width:1.8}
+#objectives .distance,#objectives .cycle{margin-left:auto;white-space:nowrap;letter-spacing:.55px}
+#objectives strong{letter-spacing:.25px;display:block;font:700 1.27em/1.05 Raj,Arial,sans-serif;margin:.2em 0}
+#objectives .reason{color:#d2e4eb;font-size:1em}
+#objectives .course[data-kind=story] .reason,.plot-label [data-kind=story]{color:var(--c)}
+#objectives .course[data-kind=side] .reason,.plot-label [data-kind=side]{color:var(--g)}
+#objectives .mission{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
+#objectives .mission[data-kind=side]{--ink:var(--g)}
+#objectives .mission .strip{min-height:16px}
+#objectives .cycle:not(:empty){border:1px solid #598090ad;background:#1233429c;color:#c9ebf7;padding:2px 6px;font-size:.95em}
+#objectives .goal{color:#f3fbff;font-weight:700;font-size:1.08em;text-wrap:pretty}
+.objective-input{white-space:nowrap}
+.objective-input kbd{
+ display:inline-block;vertical-align:middle;margin:0 .12em .12em;min-width:1.7em;
+ padding:.18em .38em;text-align:center;font:500 max(12px,.85em)/1.18 Plex,monospace;
+ letter-spacing:.25px;text-shadow:none;color:#171204;background:#ffca78;
+ border:1px solid #ffe2a6;border-radius:4px;box-shadow:0 2px #aa6824,0 3px 4px #0007
+}
+#objectives .ready .goal{color:var(--g)}
+#objectives p{font-size:.98em;line-height:1.14;margin-top:.32em;color:#bed3de}
+#objectives .readout{--ink:var(--g);margin-top:5px;width:fit-content;padding:.38em .72em;font:500 clamp(10px,.86vw,13px)/1.34 Plex,monospace}
+#objectives .change{position:absolute;top:.94em;left:1.2em;display:none;font:500 clamp(10px,.87vw,13px) Plex,monospace;color:#abffdc;letter-spacing:1px;text-transform:uppercase}
+#objectives .updated .change{display:block}
+#objectives .updated .category{visibility:hidden}
+#objectives:not(.still) .updated .task,#objectives:not(.still) .plotted strong{animation:brief-arrive .55s cubic-bezier(.15,.64,.26,1)}
+#objectives:not(.still) :is(.plotted,.updated)::after{content:'';position:absolute;inset:0;background:linear-gradient(104deg,transparent 12%,#91ffe936 61%,#dcfffe66 95%,transparent);animation:brief-sweep .88s ease-out both}
+@keyframes brief-arrive{0%{opacity:0;transform:translateX(-1em)}100%{opacity:1;transform:none}}
+@keyframes brief-sweep{from{transform:translateX(-102%)}to{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){#objectives *,#objectives *::after{animation:none!important}}
+#objectives.compact .mission,#objectives.compact .course{padding-top:.38em;padding-bottom:.38em}
+#objectives.compact strong{font-size:1.12em}
+@media(max-height:680px),(max-width:970px){
+ #objectives{font-size:14px;width:min(230px,36vw);top:54px}
+ #objectives .mission,#objectives .course{padding:.45em .6em}
+ #objectives strong{font-size:1.14em}
+ #objectives .strip,#objectives .change{letter-spacing:.5px}
+ #objectives .change{top:.86em;left:.8em}
+}
+@media(max-width:630px){#objectives{width:46vw;left:7px;font-size:13px}#objectives .strip{font-size:9px;gap:4px}#objectives .change{font-size:9px}}
+.plot-label{display:grid;gap:3px;border-left:2px solid var(--a);padding:8px 11px;background:#02101994}
+.plot-label strong{font-size:20px;line-height:1.05}
+.plot-label small{color:var(--a)}
