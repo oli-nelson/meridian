@@ -45,6 +45,51 @@
     '<option value="'+t.id+'"'+(t.selected?' selected':'')+'>'+F.esc(t.label)+'</option>'
    ).join('')+'</optgroup>').join('')
  }
+ // Preview settings live only in this tab. Anchor the sun at the point
+ // where the hour was picked so flying around the globe still brings night.
+ const environments=new Map()
+ let savedSun=null
+ function syncSun(){
+  const override=environments.get(nearWorld)?.sun
+  if(override){
+   savedSun??=sunDir.clone()
+   sunDir.copy(override)
+  }else if(savedSun){
+   sunDir.copy(savedSun)
+   savedSun=null
+  }
+ }
+ function environmentTools(){
+  const {weather='',hour=''}=environments.get(nearWorld)||{}
+  const storm=['Heavy rain','Dust storm','Snowstorm','Dust storm'][nearWorld.type]
+  const option=(value,label,current)=>'<option value="'+value+'"'+(value===current?' selected':'')+'>'+label+'</option>'
+  const hours={0:'Midnight',6:'Sunrise',12:'Noon',18:'Sunset'}
+  return '<div class="select-mission dev-environment">'+
+    '<label for="dev-weather">Weather</label><select id="dev-weather">'+
+    [['','Automatic'],['clear','Clear'],['cloudy','Cloudy'],['overcast','Overcast'],['storm',storm]]
+     .map(([v,label])=>option(v,label,weather)).join('')+'</select>'+
+    '<label for="dev-hour">Time of day</label><select id="dev-hour">'+option('','Default sun',hour)+
+    Array.from({length:24},(_,i)=>option(String(i),pad(i)+':00'+(hours[i]?' · '+hours[i]:''),hour)).join('')+
+    '</select>'+F.btn('developer','natural','Reset')+'</div>'+
+    '<p>'+F.esc(nearWorld.name)+' · Local preview in this tab. The mission clock stays unchanged.</p>'
+ }
+ function changeEnvironment(control){
+  const settings=environments.get(nearWorld)||{}
+  if(!control)environments.delete(nearWorld)
+  else{
+   if(control.id==='dev-weather')settings.weather=control.value
+   else{
+    settings.hour=control.value
+    const n=F.point().sub(nearWorld.pos).normalize()
+    const east=V().crossVectors(Math.abs(n.y)>.9999?right:up,n).normalize()
+    const angle=(Number(settings.hour)-12)*PI/12
+    settings.sun=settings.hour===''?null:n.multiplyScalar(Math.cos(angle)).addScaledVector(east,-Math.sin(angle))
+   }
+   environments.set(nearWorld,settings)
+  }
+  syncSun()
+  refreshGraphics()
+ }
  function help(){
   const n=chapter(),preview=active(),id=sceneId||(M.story.state().complete?13:n)
   return '<section id="developer-tools">'+
@@ -61,6 +106,10 @@
     '<select aria-label="Story decision" id="scene-choice"'+(choices[id]?'':' hidden')+'>'+variants(id)+'</select>'+
     F.btn('developer','scene','Play scene')+'</div>'+
     '<p id="scene-start" role="status">'+(choices[id]?'Choose the version to watch.':'Watch one scene, then return to these tools.')+'</p>'+
+    environmentTools()+
+    '<div class="select-mission"><span class="mono">Shots</span>'+
+    ['vista','ground','summit'].map(name=>'<a target="_blank" rel="noopener" href="?shot='+name+'">'+
+      name[0].toUpperCase()+name.slice(1)+'</a>').join('')+'</div>'+
     '<div class="select-mission"><label for="dev-track">Race</label>'+
     '<select aria-describedby="track-start" id="dev-track">'+trackOptions()+'</select>'+
     F.btn('developer','track','Teleport to start')+'</div>'+
@@ -74,6 +123,7 @@
   panel.querySelector('[data-do=funds]').disabled=!Number.isSafeInteger(credits+1000000)
  }
  panel.addEventListener('change',e=>{
+  if(e.target.id==='dev-weather'||e.target.id==='dev-hour')changeEnvironment(e.target)
   const n=Number(e.target.value)
   if(e.target.id==='mission-chapter'&&valid(n))panel.querySelector('#mission-start').textContent=placements[n]
   if(e.target.id==='preview-scene'){
@@ -143,6 +193,10 @@
  }
  function action(cmd){
   if(dialog!=='help')return
+  if(cmd==='natural'){
+   panel.querySelector('#dev-weather').value=panel.querySelector('#dev-hour').value=''
+   changeEnvironment()
+  }
   if(cmd==='launch')launch(Number(panel.querySelector('#mission-chapter')?.value))
   if(cmd==='scene')launchScene(Number(panel.querySelector('#preview-scene')?.value),panel.querySelector('#scene-choice')?.value)
   if(cmd==='track')M.races.teleport(Number(panel.querySelector('#dev-track')?.value))
@@ -260,5 +314,6 @@
   glassText(c,'PREVIEW · NO SAVE',W-93*u,10*u,11*u,amber,'center',true)
  }
  F.add('developer',{active,chapter,sceneChapter:chapterForScene,launch,launchScene,playScene,returnToGame,checkpoint,stage,help,updateWallet,action,hud,
+  syncSun,weather:planet=>environments.get(planet)?.weather,
   ...(captureMode?{settlement}:{})})
 })()

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Judge file policy v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","id","inputs","model","evidence","criteria","confidential","feedback","max_runs"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"$ref":"#/$defs/id"},
+    "inputs": {
+      "type":"array","minItems":1,
+      "items":{
+        "type":"object","additionalProperties":false,"required":["id","source","checks"],
+        "properties":{
+          "id":{"$ref":"#/$defs/id"},
+          "public":{"type":"boolean","description":"Expose checks and, for policy inputs, normalized content. Defaults to true for direct inputs only."},
+          "source":{"oneOf":[
+            {"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"const":"direct"}}},
+            {"type":"object","additionalProperties":false,"required":["type","path"],"properties":{"type":{"const":"policy"},"path":{"type":"string","minLength":1}}},
+            {"type":"object","additionalProperties":false,"required":["type","command","timeout_seconds"],"properties":{
+              "type":{"const":"capture"},"command":{"type":"array","minItems":1,"items":{"type":"string"}},"timeout_seconds":{"$ref":"#/$defs/positive"}
+            }}
+          ]},
+          "checks":{"oneOf":[
+            {
+              "type":"object","additionalProperties":false,"required":["formats","max_bytes","width","height","alpha"],
+              "properties":{
+                "formats":{"type":"array","minItems":1,"items":{"enum":["png","jpeg"]}},
+                "max_bytes":{"$ref":"#/$defs/positive"},"width":{"$ref":"#/$defs/positive"},"height":{"$ref":"#/$defs/positive"},
+                "alpha":{"enum":["any","opaque"]}
+              }
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["formats","max_bytes"],
+              "properties":{
+                "formats":{"enum":[["text"],["json"]]},
+                "max_bytes":{"$ref":"#/$defs/positive"}
+              }
+            }
+          ]}
+        }
+      }
+    },
+    "model":{
+      "type":"object","additionalProperties":false,"required":["backend","name","timeout_seconds"],
+      "properties":{
+        "backend":{"enum":["codex-cli","claude-code","gemini-cli","openai-api","anthropic-api","google-api"]},
+        "name":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$"},
+        "reasoning":{"type":"string","default":"default"},
+        "timeout_seconds":{"$ref":"#/$defs/positive"},
+        "capabilities":{"type":"object","additionalProperties":false,"properties":{
+          "web_search":{"type":"boolean"},
+          "skills":{"type":"array","items":{"$ref":"#/$defs/id"}},
+          "mcp_servers":{"type":"array","items":{"$ref":"#/$defs/id"}}
+        }}
+      },
+      "allOf":[
+        {
+          "if":{"properties":{"backend":{"enum":["codex-cli","openai-api"]}}},
+          "then":{"properties":{"reasoning":{"enum":["default","minimal","low","medium","high","xhigh"]}}}
+        },
+        {
+          "if":{"properties":{"backend":{"enum":["claude-code","anthropic-api"]}}},
+          "then":{"properties":{"reasoning":{"enum":["default","low","medium","high","xhigh","max"]}}}
+        },
+        {
+          "if":{"properties":{"backend":{"const":"google-api"}}},
+          "then":{"properties":{"reasoning":{"enum":["default","minimal","low","medium","high"]}}}
+        },
+        {
+          "if":{"properties":{"backend":{"const":"gemini-cli"}}},
+          "then":{"properties":{"reasoning":{"const":"default"}}}
+        },
+        {
+          "if":{"properties":{"backend":{"not":{"const":"codex-cli"}}}},
+          "then":{"properties":{"capabilities":{"properties":{
+            "web_search":{"const":false},"mcp_servers":{"maxItems":0}
+          }}}}
+        }
+      ]
+    },
+    "evidence":{"type":"object","additionalProperties":false,"required":["directory"],"properties":{"directory":{"type":"string","pattern":"^(/|[A-Za-z]:[\\\\/]|\\\\\\\\)"}}},
+    "criteria":{"type":"array","minItems":1,"items":{
+      "type":"object","additionalProperties":false,"required":["id","inputs"],
+      "anyOf":[{"required":["public"]},{"required":["private"]},{"required":["requirement"]}],
+      "not":{"required":["private","requirement"]},
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "inputs":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+        "public":{"$ref":"#/$defs/rule","description":"Submission guidance. Also used for grading when no private rule exists."},
+        "private":{"$ref":"#/$defs/rule","description":"Complete grading rule used instead of the public text."},
+        "requirement":{"$ref":"#/$defs/rule","description":"Legacy alias for private."}
+      }
+    }},
+    "confidential":{"type":"boolean"},
+    "feedback":{"enum":["observations","verdict_only"]},
+    "max_runs":{"$ref":"#/$defs/positive"}
+  },
+  "if":{"properties":{"confidential":{"const":true}}},
+  "then":{"properties":{"feedback":{"const":"verdict_only"},"model":{"properties":{"capabilities":{"properties":{
+    "web_search":{"const":false},"skills":{"maxItems":0},"mcp_servers":{"maxItems":0}
+  }}}}}},
+  "$defs":{"rule":{"type":"string","pattern":"\\S"},"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,80}$"},"positive":{"type":"integer","minimum":1}}
+}

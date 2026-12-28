@@ -142,7 +142,7 @@
      oval(.31,.43,0,.149,.21,.128,coal)
      return moving(x+.196,y+1.325,z)
    }
-   return {box,tube,light,oval,beam,flush,moving,panelSign,flare,finish,suit}
+   return {part,box,tube,light,oval,beam,flush,moving,panelSign,flare,finish,suit}
  }
  function wreck(f,call){
    const {box,light,tube,oval,beam,flush,flare,suit,finish,panelSign}=kit(f)

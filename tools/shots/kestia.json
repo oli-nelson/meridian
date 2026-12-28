@@ -1,0 +1,25 @@
+{
+  "world": "1A040262",
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "frames": 61,
+  "start": {
+    "time": 7,
+    "features": {"objectives":{"focus":"story"},"story":{"chapter":1,"channel":"open","home":-1}},
+    "target": "Haze Works",
+    "flight": {
+      "port": "Haze Works",
+      "position": [0, 42700, -25980],
+      "lookAt": [4782.72, 31127.26, 1281.65]
+    }
+  },
+  "inputs": [
+    {"frame": 0, "expect": "flight"},
+    {"frame": 60, "expect": "flight"}
+  ],
+  "motion": false,
+  "scale": 100,
+  "lossless": true,
+  "hud": true
+}

@@ -106,6 +106,29 @@ try{
  assert.ok(Math.abs(Math.hypot(...field.log[4].eye.map((v,i)=>v-field.log[0].eye[i]))-1)<.001)
  const piano=take('archive',{frames:2,start:{archive:0,walk:{area:'wild',z:-42}}},'0,1')
  assert.equal(piano.log[0].chord.length,3)
+ // On first approach no grass or tree shadow maps have been rendered.
+ // A rejected terrain draw leaves a black disc below a still-bright limb.
+ // Sample below that limb, clear of the Kestrel's dashboard and canopy.
+ const approach=take('approach',{...require('./shots/kestia.json'),frames:1,inputs:[],hud:false},'0')
+ assert.equal(approach.log[0].planet,'Kestia')
+ const surface=spawnSync('ffmpeg',['-v','error','-i',join(temp,'approach','000000.png'),
+   '-vf','crop=100:30:190:121,scale=1:1:flags=area,format=gray','-f','rawvideo','-'])
+ assert.equal(surface.status,0,surface.stderr.toString())
+ assert.ok(surface.stdout[0]>64,'Missing sunlit terrain at 43 km on first approach to Kestia')
+ // On a steep ridge 58 km from the ship, a mismatch between the
+ // collision and rendering projections put the camera under the hill.
+ // The upper right should show open sky, even as the walker advances.
+ const ridge=require('./shots/ground.json')
+ take('ridge',{world:ridge.world,frames:25,lossless:true,hud:false,motion:false,
+  start:{surface:ridge.start.surface,time:141,sun:[358,25],walk:{area:'wild',x:41232,z:-40224}},
+  camera:{level:[[0,1]],yaw:[[0,69.1]],pitch:[[0,-10.19]],fov:[[0,38]]},
+  inputs:[{frame:0,expect:'wild',key:'KeyW',hold:24}]},'0,24')
+ for(const frame of ['000000','000024']){
+  const sky=spawnSync('ffmpeg',['-v','error','-i',join(temp,'ridge',frame+'.png'),
+   '-vf','crop=156:24:296:12,scale=1:1:flags=area,format=gray','-f','rawvideo','-'])
+  assert.equal(sky.status,0,sky.stderr.toString())
+  assert.ok(sky.stdout[0]>112,'Terrain obscures the sky above the distant ridge at '+frame)
+ }
  // In this Kestia view the ring crosses the local horizontal at y=180.
  // Average six rows on each side so fine ice bands don't count as a seam.
  take('rings',{world:'1A040262',frames:1,lossless:true,motion:false,
@@ -125,7 +148,7 @@ try{
  const [a,b,,c,d]=valley.stdout
  const step=Math.abs(a+b-c-d)/2
  assert.ok(step<12,'Forest brightness jumps by '+step+' across the summit valley')
- console.log('Verified chatter, scene, mission, trading, navigation, tour audio, race gates, glider, ring haze, summit ramp and forest seam')
+ console.log('Verified chatter, scene, mission, trading, navigation, tour audio, race gates, glider, Kestia approach, ridge walk, ring haze, summit ramp and forest seam')
 }finally{
  rmSync(temp,{recursive:true,force:true})
 }

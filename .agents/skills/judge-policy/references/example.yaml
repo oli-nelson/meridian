@@ -1,0 +1,28 @@
+schema_version: 1
+id: example
+inputs:
+  - id: reference
+    public: false
+    source: {type: policy, path: reference.png}
+    checks: {formats: [png], max_bytes: 1048576, width: 512, height: 384, alpha: opaque}
+  - id: candidate
+    source: {type: direct}
+    checks: {formats: [png, jpeg], max_bytes: 1048576, width: 512, height: 384, alpha: opaque}
+model:
+  backend: codex-cli
+  name: gpt-6.2-sol
+  reasoning: low
+  timeout_seconds: 90
+evidence:
+  directory: /var/lib/judge/evidence/example
+criteria:
+  - id: shape
+    inputs: [reference, candidate]
+    public: Draw a single circle in the center.
+    private: The central geometric shape must match the reference shape.
+  - id: color
+    inputs: [reference, candidate]
+    public: The central circle must be blue.
+confidential: false
+feedback: observations
+max_runs: 20

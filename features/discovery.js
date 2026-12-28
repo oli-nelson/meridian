@@ -50,19 +50,25 @@
    }[r.kind]
  }
  function fieldModel(f,kind){
-   const {box,oval,tube,light,beam,finish,flush,moving,flare}=surface().kit(f)
+   const {part,oval,tube,light,beam,finish,flush,moving,flare}=surface().kit(f)
    const p=f.planet,[base,leaf,edge,lumen]=palettes[p.type],rng=F.rng('sample'+p.id+kind)
    let joint
    if(kind==='rock'){
      const dark=[0x4a4649,0x78493c,0x3e576a,0x403745][p.type]
+     const mineral=[0x558376,0xc57844,0x73aeb9,0x984f44][p.type]
+     const prism=new T.CylinderGeometry(.76,1,1,6),tip=new T.CylinderGeometry(0,.76,1,6)
      oval(0,-.17,0,2.4,1.1,2.25,dark)
      for(let j=0;j<14;j++){
        const a=j*2.39996,r=.94*Math.sqrt(j/14),h=1.84-r*1.52+rng()*.54,x=r*Math.cos(a),z=r*Math.sin(a)
-       const rx=.31*z,rz=-.31*x
-       box(x,h*.37-.1,z,.33,h,.38,j%3===0?leaf:dark,rx,a,rz)
-       box(x*(1+.11*h),h*.814-.1,z*(1+.11*h),.335,.066,.388,edge,rx,a,rz)
-       light(x*(1+.12*h),h*.854-.1,z*(1+.12*h),.082,.041,.087,lumen)
+       // Grow the tapered shaft and point along the same tilted axis.
+       const axis=V(.48*x,1,.48*z).normalize(),rot=Q().setFromUnitVectors(up,axis)
+       const width=.153+.077*rng(),cap=width*(.83+rng()*.72),stem=h-cap
+       const base=V(x*.72,-.16,z*.72),centre=base.clone().addScaledVector(axis,stem*.5)
+       part(prism,centre.x,centre.y,centre.z,width,stem,width,j%3?dark:mineral,rot)
+       centre.copy(base).addScaledVector(axis,stem+cap*.5)
+       part(tip,centre.x,centre.y,centre.z,width,cap,width,j%3?mineral:edge,rot)
      }
+     prism.dispose();tip.dispose()
    }else if(kind==='ocean'){
      // The crown and tendrils move together relative to the water surface.
      oval(0,.15,0,2.21,.94,2.21,0x31968e)
@@ -106,6 +112,7 @@
    // and weather-aware materials per species on the current planet.
    const model=finish(()=>{}),jointIndex=model.root.children.indexOf(joint)
    scene.remove(model.root)
+   model.fresh=true
    model.place=(site,angle)=>{
      const root=model.root.clone(),part=root.children[jointIndex]
      root.quaternion.copy(site.rot)
@@ -175,7 +182,8 @@
      torso.add(segment)
      trail.push(segment)
    }
-   const point=V(),born=time
+   const point=V()
+   let born=time
    const model=finish(()=>{
      const t=glide(f,torso.position),a=1.19*orbitalClock
      torso.rotation.set(.19*Math.cos(t*2.11),t,-.08+.11*Math.sin(a),'YXZ')
@@ -188,6 +196,13 @@
      }
    })
    model.point=point
+   // The next school on this planet uses the same wing buffers,
+   // palette and weather programs. Move them only after fading out.
+   model.relocate=site=>{
+     Object.assign(f,site)
+     model.root.quaternion.copy(f.rot)
+     born=time
+   }
    return model
  }
  function forgetSchool(){
@@ -201,7 +216,13 @@
    const {frame,ground}=surface(),p=nearWorld
    const f=frame(p,ground(p,point.clone().sub(p.pos)))
    f.pos.addScaledVector(f.normal,clamp(point.distanceTo(p.pos)-f.offset.length()-84,50,6800))
-   school={f,model:leviathan(f),born:time}
+   if(school?.f.planet===p){
+     school.model.relocate(f)
+     school.born=time
+   }else{
+     forgetSchool()
+     school={f,model:leviathan(f),born:time}
+   }
  }
  // The latitude bands keep roughly square cells on the whole sphere. Cell
  // keys and jitter depend on the world, never the landing site or the camera.
@@ -288,13 +309,14 @@
  function updateField(dt=0){
    const p=nearWorld
    updateSamples(!inJump()&&alt<290?p:null,dt)
-   if(school&&(!p||p!==school.f.planet||eye.distanceToSquared(school.f.pos)>3000**2))forgetSchool()
-   if(!school&&!inJump()&&p&&alt<4100){
+   if(school&&p!==school.f.planet)forgetSchool()
+   if((!school||eye.distanceToSquared(school.f.pos)>3000**2)&&!inJump()&&p&&alt<4100){
      if(nearPort.ground&&nearPort.planet===p&&eye.distanceToSquared(nearPort.pos)<2400**2)
        makeSchool(nearPort.pos)
      else if(alt<800&&(p.type===0||showUntil>time))
        makeSchool(eye.clone().addScaledVector(groundNormal,-Math.max(0,alt)))
    }
+   if(school&&eye.distanceToSquared(school.f.pos)>3000**2)forgetSchool()
    school?.model.draw()
  }
  function aimed(point){
@@ -452,6 +474,14 @@
    },
    key(code){if(code==='KeyI'){scan();return true}},
    draw:updateField,
+   light(){
+     // Compile each shared specimen once with the actual light count
+     // after arriving. Turning into a new plot should cost only a draw.
+     for(const model of models.values())if(model.fresh){
+       renderer.compile(model.root,camera,scene)
+       model.fresh=false
+     }
+   },
    hud(c,u){
      photo()
      if(inJump())return

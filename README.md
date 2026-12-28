@@ -141,6 +141,10 @@ Landings, trades and activity milestones save to the current world in browser st
 
 Open **H → Developer tools**. Choose **Play chapter** to start any of the 12 missions with its prerequisites, or **Play scene** to watch one of 18 cutscenes. The epilogue and shield decision have two versions each. A temporary tab uses the current world and a predefined campaign history. The original game stays paused. Preview progress is never saved.
 
+Use **Weather** and **Time of day** in the same window to preview conditions on the current planet. The storm option depends on the climate. Each hour sets the sun relative to your location when you select it. Fly around the planet to follow the sunset. **Reset** restores automatic weather and the original sun for that planet. These settings last for the current tab and leave the mission clock and checkpoint alone.
+
+Under **Shots**, choose **Vista**, **Ground** or **Summit** to [preview a surface walk](tools/CAPTURE.md#preview-a-shot-in-the-browser). When opening the HTML directly, choose the matching JSON file from `tools/shots/`. Press **Space** to pause, **→** to advance one frame or **Explore** to walk around.
+
 The [capture runner](tools/CAPTURE.md) can launch any of those starts, select a specific shot, or stage a custom flight or walk. Use `"effects": true, "chatter": false` for game sounds without character speech. It steps the game at the requested frame rate and records the actual rendered frames. See the [summit walk](tools/shots/summit.json), [field cutscene](tools/shots/scene.json) and [Meridian capture skill](.agents/skills/meridian-capture/SKILL.md).
 
 ## Development

@@ -2,6 +2,18 @@
 
 The runner opens a temporary Chromium profile on the packed game and advances one simulation step per frame. An expensive terrain frame can take as long as it needs. Wall-clock rendering speed does not set the video's playback speed. A capture does not use or change the player's saves.
 
+## Preview a shot in the browser
+
+Open **H → Developer tools → Shots** and select **Vista**, **Ground** or **Summit**. Each opens a silent preview in a separate tab. If you opened `meridian.html` directly, select the matching file from `tools/shots/` when prompted. Restarting a local file preview asks for the file again.
+
+For automatic loading, serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and open [Vista](http://127.0.0.1:8000/meridian.html?shot=vista), [Ground](http://127.0.0.1:8000/meridian.html?shot=ground) or [Summit](http://127.0.0.1:8000/meridian.html?shot=summit). Reload to pick up JSON edits without repacking. These shots use world `1A002956`. If you change the world in a plan, supply the matching `&world=...` in the URL.
+
+- **Space** pauses or resumes. **→** advances one frame and pauses. The last frame stays on screen. Add `&frame=90` to run up to frame 90 and pause there.
+- **H** hides or restores the controls. The view fits the shot's aspect ratio inside the browser window.
+- **Explore** releases the scripted camera at the current position. Walk with **WASD**, hold **Shift** to run, and drag or use the arrow keys to look around. **Restart** reloads the original shot.
+
+Run `node tools/shot-preview-test.cjs` to exercise browser playback. Use the capture runner below for still files, audio, replay plans and video export.
+
 ## Run a shot
 
 Use Python 3 for packing, Node 20+, Chromium with WebGL 2, and FFmpeg with libx264 and ffprobe on PATH. Install the browser driver locally with `npm ci --prefix tools`. Set `CHROMIUM_PATH` to an installed Chrome or Chromium executable. The runner also checks the Playwright browser cache and standard macOS Chrome path.
@@ -18,6 +30,31 @@ node tools/capture.cjs tools/shots/summit.json captures/summit.mp4
 Run `npm run test:capture --prefix tools` to check the encoder, a scored cutscene, mission 12 and the summit walk in a temporary directory.
 
 For ordinary plans, `--list` prints the 18 scenes, their chapter and shot counts, then planets and ports for the selected world. For a [Grand Prix replay](#film-a-grand-prix-replay), it prints the recorded timeline. Stills simulate through the last requested frame, writing numbered images and `frames.json`. Set `log` to true for a similar MP4 sidecar. Entry `log[i]` records the state after rendering index i. Its `frame` is the number of steps completed. Use `elapsed` for video seconds. The flight clock `time` pauses during cutscenes. Inspect `mode`, `shot`, `score`, `weather`, `eye` and `site` when revising a take.
+
+## Check the terrain views
+
+The [ground](shots/ground.json) and [vista](shots/vista.json) plans place a walker at two locations on Ferrum. Both use a native 1920×1080 framebuffer with the HUD hidden. Record frame 90 after the nearby terrain and vegetation have streamed in.
+
+```sh
+node tools/capture.cjs tools/shots/ground.json captures/ground --stills 90
+node tools/capture.cjs tools/shots/vista.json captures/vista --stills 90
+node tools/terrain-bench.cjs
+node tools/terrain-bench.cjs --walk
+node tools/terrain-bench.cjs fly
+node tools/terrain-motion-test.cjs
+```
+
+For timing, close other GPU-intensive tasks. The benchmark runs the same plans on hardware WebGL 2, warms up for 60 frames and measures 120 consecutive game steps per view. A one-pixel readback waits for the GPU after each rendered frame. The times in milliseconds include simulation, rendering, post-processing and synchronization. They exclude loading, display refresh waits and PNG encoding. The 60 fps setting controls the simulation step.
+
+Use `--walk` to test 180 moving frames after warm-up. The walker holds W and turns through 18 degrees with camera motion enabled. The benchmark checks that the walker moves and reports the horizontal displacement in metres.
+
+The [Ferrum flyover](shots/fly.json) holds the camera for 86 warm-up frames, then runs a 5.56 km dolly move across the valley in 461 frames. Use `fly` to time that route with no file encoding. It exercises terrain streaming at about 720 m/s. The player stays at the vista. For a cockpit test use the Kestia plan below.
+
+`terrain-motion-test.cjs` checks the final warp approach at 60 Hz, samples blade heights while holding the wind fixed, checks that the previous shadow map tracks the same world point during a walk and measures changes to the terrain mesh across lighting updates. It runs in an isolated browser. These checks are independent of frame timings.
+
+The [Kestia approach](shots/kestia.json) starts in the cockpit at 43 km above Haze Works, before the first landing. Check frame 0 for visible terrain below the bright horizon and frame 60 for the settled cockpit view. Run `node tools/capture.cjs tools/shots/kestia.json captures/kestia --stills 0,60` to capture both. Use `node tools/terrain-bench.cjs kestia` to time this view in flight.
+
+Each JSON line reports the browser, GPU, actual dimensions, mean, median, 95th percentile, maximum, count above 16 ms and time for frame 90. The process exits unsuccessfully if a sampled frame exceeds 16 ms, the rendering context fails, or the view or resolution is wrong. Supply `both`, `ground` or `vista` followed by a sample count of at least 31 to change the run, for example `node tools/terrain-bench.cjs both 240`.
 
 ## Start a mission or a scene
 

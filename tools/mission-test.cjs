@@ -33,6 +33,45 @@ async function test(){
   })
   if(!before.includes('37129'))throw Error('Expected normal checkpoint')
   await page.click('#tab-developer')
+  await page.selectOption('#dev-weather','storm')
+  await page.selectOption('#dev-hour','0')
+  await check(before=>{
+   const home=nearWorld,other=planets.find(p=>p.type===1)
+   const here=pos.clone(),clock=time
+   if(sunDir.dot(groundNormal)>-.9999||!previewPending)throw Error('Missing local midnight')
+   const sample=()=>{
+    const site=nearWorld.hub
+    cosmos.update(site.pos.clone().addScaledVector(site.normal,4),camera,time,false)
+    return scene.userData.weather
+   }
+   const select=(name,value)=>{
+    const input=panel.querySelector('#dev-'+name)
+    input.value=value
+    input.dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   if(sample().rain<.9)throw Error('Missing surface rain')
+   pos.copy(other.hub.pos);telemetry()
+   if(nearWorld!==other||F.modules.developer.weather(nearWorld))throw Error('Weather leaked across planets')
+   const natural=sunDir.clone()
+   for(const p of planets.filter(p=>p.type)){
+    pos.copy(p.hub.pos);telemetry()
+    select('weather','storm')
+    const weather=sample()
+    if(p.type===2?weather.label!=='SNOW':weather.dust<=.36||weather.rain!==0)throw Error('Wrong storm for '+p.name)
+    select('weather','')
+   }
+   pos.copy(here);telemetry()
+   if(sunDir.dot(groundNormal)>-.9999||sample().rain<.9)throw Error('Lost environment on return')
+   select('weather','clear')
+   if(sample().rain||sample().label!=='CLEAR'||cosmos.mapUniforms.deckBias.value<1)throw Error('Missing clear sky')
+   select('hour','6')
+   if(Math.abs(sunDir.dot(groundNormal))>.0001)throw Error('Invalid sunrise')
+   select('hour','12')
+   if(sunDir.dot(groundNormal)<.9999)throw Error('Invalid noon')
+   panel.querySelector('[data-do="feature developer natural"]').click()
+   if(!sunDir.equals(natural)||F.modules.developer.weather(home)||time!==clock||
+      JSON.stringify({...localStorage})!==before)throw Error('Environment reset or save isolation failed')
+  },before)
   await page.selectOption('#mission-chapter','5')
   const opened=context.waitForEvent('page')
   await page.click('[data-do="feature developer launch"]')
@@ -186,6 +225,33 @@ async function test(){
    },{scene,before,value})
   }
   console.log('All 12 previews, continuation, both endings, scene links and save isolation passed')
+  // Load an old flight and the original summit landing through the
+  // normal boot path. The new rock bed crosses the old hull position.
+  await page.goto(pathToFileURL(source).href+'?world=1A002956')
+  await check(()=>{
+   save(true)
+   const s=JSON.parse(localStorage.getItem(saveKey)),p=planets[0]
+   s.terrainVersion=4
+   s.flight=[p.hub.normal.clone().multiplyScalar(p.radius-50).add(p.pos).toArray(),p.hub.rot.toArray()]
+   localStorage.setItem(saveKey,JSON.stringify(s))
+  })
+  await page.reload()
+  await check(()=>{
+   if(!restoredCheckpoint||dock||Math.abs(alt-60)>.001)throw Error('Legacy flight clearance')
+   const s=JSON.parse(localStorage.getItem(saveKey)),p=planets[0]
+   s.terrainVersion=4
+   s.flight=null
+   s.site=[p.id,[94504.95909268712,1466205.2451884388,-2491225.570022467],
+    [-.401571232531,-.302656848792,.251241192587,.827053347874]]
+   localStorage.setItem(saveKey,JSON.stringify(s))
+  })
+  await page.reload()
+  await check(()=>{
+   const saved=JSON.parse(localStorage.getItem(saveKey))
+   if(!refitBerth||!dock?.wild||!dock.pads.every(h=>h<0)||saved.terrainVersion!==terrainVersion||
+      !dock.offset.equals(V().fromArray(saved.site[1])))throw Error('Legacy surface refit')
+  })
+  console.log('Legacy flight and wilderness checkpoints cleared the new surface')
  }finally{await browser.close()}
 }
 test().catch(error=>{console.error(error);process.exitCode=1})

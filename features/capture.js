@@ -383,6 +383,7 @@
  }
  async function setup(plan){
   check(!take,'reload before starting another take')
+  await cosmos.surfacesReady
   take=plan;fps=take.fps??60;count=take.frames
   check(Number.isInteger(fps)&&fps>=10&&fps<=120&&Number.isInteger(count)&&count>0,'invalid frames or fps')
   check(take.chapter==null||take.chapter>0&&take.chapter===devChapter,'chapter must match the URL')

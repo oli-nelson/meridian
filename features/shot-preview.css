@@ -1,0 +1,25 @@
+body.previewing-shot>:not(#space,#shot-preview){display:none!important}
+.previewing-shot #space{object-fit:contain;outline:none}
+#shot-preview:not([hidden]){
+ position:fixed;bottom:clamp(12px,4vh,42px);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;
+ width:max-content;max-width:96vw;padding:12px 16px;
+ border:1px solid #85c0cf66;border-left:3px solid var(--c);
+ background:linear-gradient(110deg,#102531f5,#06111af2);box-shadow:0 10px 40px #0006
+}
+#shot-preview p,#shot-preview a{color:var(--c)}
+#shot-preview .shot-title{min-width:120px;line-height:1}
+#shot-preview small{color:var(--c);font-size:10px}
+#shot-preview strong{text-transform:capitalize;font-size:23px}
+#shot-preview .shot-timeline{display:grid;gap:6px;min-width:140px;font:12px Plex,monospace}
+#shot-preview progress{height:5px;width:100%;accent-color:var(--c)}
+#shot-preview .shot-actions{display:flex;gap:5px}
+#shot-play{min-width:77px;background:var(--c);border-color:var(--c);color:#001524}
+#shot-explore{border-color:var(--a);color:var(--a);background:#291c12}
+#shot-preview button:is(:hover,:focus-visible){background:white;color:#031019}
+#shot-hide{border-color:transparent;background:transparent;color:#a8c9d4}
+@media(max-width:680px){
+ #shot-preview:not([hidden]){gap:9px;padding:10px 6px}
+ #shot-preview .shot-title{min-width:92px}
+ #shot-play{min-width:58px}
+}
