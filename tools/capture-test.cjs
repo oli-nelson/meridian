@@ -4,6 +4,7 @@ const {mkdtempSync,readFileSync,writeFileSync,rmSync}=require('node:fs')
 const {spawnSync}=require('node:child_process')
 const {join}=require('node:path')
 const {tmpdir}=require('node:os')
+const {effectsFader}=require('./capture.cjs')
 const temp=mkdtempSync(join(tmpdir(),'meridian-test-'))
 function run(bin,args){
  const result=spawnSync(bin,args,{encoding:'utf8'})
@@ -20,6 +21,15 @@ function take(name,plan,stills){
  return JSON.parse(readFileSync(stills?join(dest,'frames.json'):dest+'.json','utf8'))
 }
 try{
+ const gains={effects:true,tour:39,effectsGain:[[40,.25],[42,.75]]}
+ const pcmTest=new Float32Array(2*48000*5).fill(1)
+ effectsFader(gains)(Buffer.from(pcmTest.buffer))
+ for(const [i,g] of [.25,.25,.5,.75,.75].entries()){
+  assert.equal(pcmTest[i*96000],g)
+  assert.equal(pcmTest[i*96000+1],g)
+ }
+ assert.throws(()=>effectsFader({...gains,score:true}),/effectsGain/)
+ assert.throws(()=>effectsFader({...gains,effectsGain:[[2,1],[1,.5]]}),/effectsGain/)
  const {log}=take('scene',{...require('./shots/scene.json'),fps:30,frames:30})
  assert.equal(log.length,30)
  assert.deepEqual(log[0].shot,{id:17,shot:1})
@@ -72,6 +82,18 @@ try{
  const tour=take('tour',{tour:21.5,frames:18,effects:true})
  assert.equal(tour.log[0].time,21.5)
  assert.ok(tour.log.at(-1).metres>tour.log[0].metres)
+ assert.ok(!('label' in tour.log[0]))
+ // Cover the wet-to-dry transition with a shutter and the dedicated
+ // recording. One output frame owns one label, mixer tick and log entry.
+ const film=take('labelled',{tour:140,fps:24,frames:25,tourLabels:true,tourSamples:3,effects:true,
+  effectsGain:[[40,.32],[62,.88]],music:{track:'25-Emerald-Canopy-Skyward',gain:1.31,offset:140}})
+ assert.equal(film.log.length,25)
+ assert.ok(film.log.every((r,i)=>r.frame===i+1&&r.time===140+i/24&&r.label==='Jungle'&&!r.dialog))
+ assert.ok(film.log.at(-1).metres>film.log[0].metres+10)
+ const [picture,sound]=JSON.parse(run('ffprobe',['-v','error','-show_streams','-of','json',join(temp,'labelled.mp4')])).streams
+ assert.deepEqual([picture.avg_frame_rate,picture.color_space,picture.color_primaries,picture.color_transfer],
+  ['24/1','bt709','bt709','bt709'])
+ assert.deepEqual([sound.channels,+sound.sample_rate],[2,48000])
  // Start well away from punch and drop so an isolated cue cannot hide
  // missing continuous automation in the suspended offline audio context.
  take('wind',{tour:28.2,frames:18,effects:true})

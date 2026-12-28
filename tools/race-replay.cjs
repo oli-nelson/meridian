@@ -20,7 +20,7 @@ function check(ok,message){
 function validate(data){
  const {format,version,world,legacy,course,ship,rivals,duration,samples,events}=data
  check(format==='meridian-race'&&version===1,'expected a version 1 Meridian race export')
- check(typeof world==='string'&&/^[0-9a-f]{8}$/i.test(world)&&typeof legacy==='boolean','invalid world')
+ check(typeof world==='string'&&/^(?:B-)?[0-9a-f]{8}$/i.test(world)&&typeof legacy==='boolean','invalid world')
  check(Number.isFinite(duration)&&duration>0&&duration<=7200,'invalid duration')
  check(typeof data.completed==='boolean'&&typeof data.truncated==='boolean','invalid recording status')
  check(Number.isInteger(course?.id)&&typeof course.title==='string'&&Number.isInteger(course.station)&&

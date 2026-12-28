@@ -4,6 +4,7 @@
  if(!captureMode)return
  const rate=48000,rad=PI/180
  let take,fps,count,index=0,events,tracks,rendered,path,rail,press,replay,studio
+ let titles,expose
  function check(ok,why){if(!ok)throw Error('Capture: '+why)}
  const numbers=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)
  function ref(items,id){
@@ -241,7 +242,8 @@
  }
  // For an uneven landing, spread the transition from cabin up to local
  // gravity across the whole ramp. Only orientation changes, never footsteps.
- F.add('capture',{external:()=>!!replay&&!!rail,isDolly:()=>!!rail,replayTime:()=>replay?.t,camera(){
+ F.add('capture',{external:()=>!!replay&&!!rail,isDolly:()=>!!rail&&!exploringShot,replayTime:()=>replay?.t,camera(){
+  if(exploringShot)return
   if(replay)replay.restoreFx()
   // Key the pilot's gaze after the normal seat motion. Keep flight controls,
   // orientation and recorded engine events independent of the camera.
@@ -355,7 +357,7 @@
    ...(rail||tracks?.glanceYaw||tracks?.glancePitch?{viewRotation:camera.quaternion.toArray()}:{}),
    race:replay?.finish()||F.modules.races.captureProgress(),
    ...(replay?{replay:replay.inspect()}:{}),
-   ...(path?{metres:path.distance(time)}:{gates:F.modules.story.state().gates,drive:guidance?.type}),
+   ...(path?{metres:path.distance(time),...(titles?{label:titles.label()}:{})}:{gates:F.modules.story.state().gates,drive:guidance?.type}),
    ...(take.start?.archive!=null?{chord:F.modules.mystery.instrument(take.start.archive).chord}:{}),
    weather:scene.userData.weather.label,target:target.name,chapter:F.modules.story.state().chapter,
    score:F.modules.score.now(),chatter:F.modules.speech.audible(),shot:F.modules.cinematics.current(),
@@ -381,6 +383,55 @@
   for(let i=0;i<bytes.length;i+=16384)encoded+=String.fromCharCode(...bytes.subarray(i,i+16384))
   return btoa(encoded)
  }
+ // At film rates a single instant can move a nearby leaf by several
+ // widths from one image to the next. Integrate actual sub-frame views
+ // over a half-frame shutter. Labels and audio advance once per frame.
+ function shutter(samples){
+  check(renderer.extensions.has('EXT_color_buffer_float'),'tourSamples requires floating-point colour buffers')
+  const w=game.width,h=game.height
+  const image=new T.FramebufferTexture(w,h)
+  const buffers=[0,1].map(()=>new T.WebGLRenderTarget(w,h,{depthBuffer:false,type:T.HalfFloatType}))
+  const stage=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
+  const uniforms={image:{value:image},prior:{value:null},sampleIndex:{value:0}}
+  const pass=new T.ShaderMaterial({
+   depthTest:false,depthWrite:false,uniforms,
+   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`
+    uniform sampler2D image,prior;
+    uniform int sampleIndex;
+    void main(){
+     ivec2 at=ivec2(gl_FragCoord.xy);
+     vec3 rgb=texelFetch(image,at,0).rgb;
+     // Integrate light in linear space, keeping the graded black level.
+     vec3 sum=mix(rgb/12.92,pow((rgb+.055)/1.055,vec3(2.4)),step(.04045,rgb));
+     if(sampleIndex>0)sum+=texelFetch(prior,at,0).rgb;
+     if(sampleIndex==${samples-1}){
+      sum*=${1/samples};
+      sum=mix(sum*12.92,1.055*pow(sum,vec3(1./2.4))-.055,step(.0031308,sum));
+     }
+     gl_FragColor=vec4(sum,1.);
+    }`
+  })
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),pass)
+  quad.frustumCulled=false;stage.add(quad)
+  return (t,previous)=>{
+   for(let j=0;j<samples;j++){
+    // The final sample lands exactly on the score cue and log time.
+    time=t-(samples-1-j)/(2*samples*fps)
+    frame++
+    tourCamera(path,time,time-previous,previous)
+    previous=time
+    renderer.copyFramebufferToTexture(image)
+    uniforms.sampleIndex.value=j
+    uniforms.prior.value=buffers[1-j%2].texture
+    renderer.setRenderTarget(j===samples-1?null:buffers[j%2])
+    renderer.render(stage,lens)
+    // The following scene and its bloom pass both start on the
+    // normal multisampled framebuffer, even when no water is visible.
+    renderer.setRenderTarget(null)
+   }
+  }
+ }
  async function setup(plan){
   check(!take,'reload before starting another take')
   await cosmos.surfacesReady
@@ -402,11 +453,21 @@
   picture=readLook(take.grade)
   resizeScene()
   check(cinematic===(take.tour!=null),'tour requires cinematic capture URL')
+  if(take.tourLabels!=null)check(cinematic&&typeof take.tourLabels==='boolean','tourLabels requires a tour and a boolean')
+  if(take.tourSamples!=null)check(cinematic&&Number.isInteger(take.tourSamples)&&take.tourSamples>=1&&take.tourSamples<=32,'tourSamples requires a tour and 1–32 samples')
   if(cinematic){
    const offset=take.tour
    check(Number.isFinite(offset)&&offset>=0&&offset+count/fps<=180,'tour outside 0–180 seconds')
    check(!take.start&&!take.chapter&&!take.scene&&!take.inputs&&!take.score&&!take.hud,'tour supplies placement, camera and timeline')
    path=tourPath()
+   await cosmos.prepareRoute(path)
+   if(take.tourLabels){
+    titles=tourTitles(path)
+    titles.layer.classList.add('labels-only')
+    titles.draw(offset)
+    await document.fonts.ready
+   }
+   if(take.tourSamples>1)expose=shutter(take.tourSamples)
    time=offset
    path.sample(time);path.sky(time);telemetry();eye.copy(pos)
    lastVelocity.copy(vel)
@@ -469,8 +530,20 @@
   direct(index)
   if(replay)replay.render(index,fps)
   else if(path){
-   time=take.tour+index/fps;frame++
-   tourCamera(path,time,1/fps,time-1/fps)
+   check(!titles||format==='screen'||format==='skip','use screen output to capture tour labels')
+   // Derive both endpoints from the same clock. Subtracting a frame
+   // from a rounded timestamp can fire a cue on two consecutive steps.
+   const t=take.tour+index/fps,previous=take.tour+(index-1)/fps
+   if(expose&&index)expose(t,previous)
+   else{
+    time=t;frame++
+    tourCamera(path,time,1/fps,previous)
+   }
+   if(expose||titles){
+    const gl=renderer.getContext()
+    check(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,'WebGL error on tour frame '+index)
+   }
+   titles?.draw(t)
    mixTourSound()
   }else advanceFrame(1/fps)
   if(studio)studio(replay.eyeFrame(),index/Math.max(1,count-1))

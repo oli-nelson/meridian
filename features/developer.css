@@ -14,6 +14,9 @@
 #developer-tools .dev-wallet{margin-bottom:0;border-top:1px solid var(--line);padding-top:10px}
 #developer-tools .dev-wallet output{font:500 15px Plex,monospace}
 #developer-tools a{color:var(--a)}
+#developer-tools .atlas-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:1px;margin-block:10px}
+#developer-tools .atlas-shots div{display:flex;align-items:center;gap:14px;background:#102633;padding:8px 12px}
+#developer-tools .atlas-shots span{flex:1;color:var(--c)}
 @media(max-width:720px){
  #developer-tools .select-mission{gap:7px}
  #developer-tools .select-mission label{flex-basis:100%}

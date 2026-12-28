@@ -10,8 +10,29 @@ const root=resolve(__dirname,'..')
 const [file,dest,option,selection]=process.argv.slice(2)
 const frameName=i=>String(i).padStart(6,'0')
 const gameAudio=t=>t.effects||t.score
+// Ride the game effects independently of the recording. Use the same
+// position in the score for an excerpt as for the whole continuous tour.
+function effectsFader({effectsGain:keys,effects,score,tour=0}){
+ if(keys==null)return pcm=>pcm
+ if(!effects||score||!Array.isArray(keys)||!keys.length||keys.some((k,i)=>
+  !Array.isArray(k)||k.length!==2||!k.every(Number.isFinite)||k[0]<0||k[1]<0||
+  (i&&k[0]<=keys[i-1][0])))throw Error('effectsGain needs increasing [seconds, gain] keys and separate effects')
+ return pcm=>{
+  const samples=new Float32Array(pcm.buffer,pcm.byteOffset,pcm.byteLength/4)
+  let next=0
+  for(let i=0;i<samples.length;i+=2){
+   const t=tour+i/96000
+   while(next<keys.length&&keys[next][0]<=t)next++
+   const a=keys[next-1]||keys[0],b=keys[next]||a
+   const gain=a===b?a[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])
+   samples[i]*=gain
+   samples[i+1]*=gain
+  }
+  return pcm
+ }
+}
 function musicFile({track,offset=0,gain=1}){
- const files=readdirSync(join(root,'music')).filter(f=>f.startsWith(track+'_')&&f.endsWith('.mp3'))
+ const files=readdirSync(join(root,'music')).filter(f=>f===track+'.mp3'||f.startsWith(track+'_')&&f.endsWith('.mp3'))
  if(files.length!==1||!Number.isFinite(offset)||offset<0||!Number.isFinite(gain)||gain<0)throw Error('Check music title, offset and gain')
  return join(root,'music',files[0])
 }
@@ -44,7 +65,10 @@ function encode(t,dir,ext,dest){
   chain.push(src+'apad,atrim=duration='+seconds+',afade=t=in:d='+Math.min(.18,fade)+',afade=t=out:st='+(seconds-fade)+':d='+fade+',alimiter=limit=0.93:level=false:latency=true[a]')
   args.push('-filter_complex',chain.join(';'),'-map','0:v','-map','[a]','-c:a','aac','-b:a','256k','-ar','48000')
  }
- args.push('-vf','scale='+t.width+':'+t.height+':flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p',
+ // A Chromium PNG can have unspecified primaries and transfer. Tag the
+ // filtered frames as well as the stream so x264 writes all three fields.
+ args.push('-vf','scale='+t.width+':'+t.height+':flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,'+
+   'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709',
    '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf',15,
    '-t',seconds,'-movflags','+faststart',resolve(dest))
  run('ffmpeg',args)
@@ -55,6 +79,7 @@ function encode(t,dir,ext,dest){
  console.log('Verified',v.nb_frames+' frames',v.width+'×'+v.height,t.fps+' fps',v.duration+' s',dest)
 }
 async function render(t,dir,stills,dest){
+ const fadeEffects=effectsFader(t)
  const {chromium,executablePath}=require('./browser.cjs')
  const url=pathToFileURL(join(root,'meridian.html'))
  url.searchParams.set('capture','1')
@@ -94,16 +119,17 @@ async function render(t,dir,stills,dest){
   // the browser driver doesn't have to wrap and unwrap every single number.
   const start=await page.evaluate(json=>MeridianCapture.setup(JSON.parse(json)),JSON.stringify(t))
   console.log('Start',start)
-  const ext=t.hud||t.lossless?'png':'jpg'
+  const screen=t.hud||t.tourLabels
+  const ext=screen||t.lossless?'png':'jpg'
   const log=[],end=stills?Math.max(...stills)+1:t.frames
   for(let i=0;i<end;i++){
    const capture=!stills||stills.has(i)
-   const kind=!capture?'skip':t.hud?'screen':t.lossless?'png':'jpeg'
+   const kind=!capture?'skip':screen?'screen':t.lossless?'png':'jpeg'
    const {state,data}=await page.evaluate(format=>MeridianCapture.step(format),kind)
    if(errors.length)throw Error(errors.join('\n'))
    if(i%t.fps===0||i+1===end||state.mode!==log.at(-1)?.mode)console.log(i,state.mode,state.walker.map(x=>+x.toFixed(2)),state.shot||state.weather)
    if(capture){
-    const bytes=t.hud?await page.screenshot():Buffer.from(data,'base64')
+    const bytes=screen?await page.screenshot():Buffer.from(data,'base64')
     writeFileSync(join(dir,frameName(i)+'.'+ext),bytes,{flag:'wx'})
    }
    log.push(state)
@@ -111,7 +137,7 @@ async function render(t,dir,stills,dest){
   if(stills||t.log)writeFileSync(stills?join(dir,'frames.json'):resolve(dest)+'.json',JSON.stringify({start,log}),{flag:'wx'})
   if(!stills&&gameAudio(t)){
    const bytes=await page.evaluate(()=>MeridianCapture.pcm())
-   writeFileSync(join(dir,'effects.pcm'),Buffer.from(bytes,'base64'))
+   writeFileSync(join(dir,'effects.pcm'),fadeEffects(Buffer.from(bytes,'base64')))
   }
   return ext
  }finally{await browser.close()}
@@ -153,5 +179,6 @@ async function main(){
   }catch(error){console.error(name,error);process.exitCode=1}
  }
 }
-main().catch(e=>{console.error(e);process.exitCode=1})
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={effectsFader}
 

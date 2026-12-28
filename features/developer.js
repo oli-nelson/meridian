@@ -110,6 +110,12 @@
     '<div class="select-mission"><span class="mono">Shots</span>'+
     ['vista','ground','summit'].map(name=>'<a target="_blank" rel="noopener" href="?shot='+name+'">'+
       name[0].toUpperCase()+name.slice(1)+'</a>').join('')+'</div>'+
+    '<section class="atlas-shots" aria-label="Biome atlas">'+
+    ['forest','jungle','snow','swamp'].map(id=>{
+      const name=id==='snow'?'Snowfields':id[0].toUpperCase()+id.slice(1)
+      const link=(view,label)=>'<a href="?shot='+id+'-'+view+'" aria-label="'+name+' '+view+'" target="_blank" rel="noopener">'+label+'</a>'
+      return '<div><span class="mono">'+name+'</span>'+link('ground','Ground')+link('vista','Vista')+'</div>'
+    }).join('')+'</section>'+
     '<div class="select-mission"><label for="dev-track">Race</label>'+
     '<select aria-describedby="track-start" id="dev-track">'+trackOptions()+'</select>'+
     F.btn('developer','track','Teleport to start')+'</div>'+

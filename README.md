@@ -2,7 +2,13 @@
 
 Open [meridian.html](meridian.html) in a desktop browser with WebGL 2. Choose **Play Meridian** for the campaign and free flight, **Racing** to go straight to the tracks, or **Cinematic tour** for a three-minute trip through the system. **Esc** leaves the tour. Your game, music, art and sounds are inside the file.
 
+The [cinematic tour](meridian.html?cinematic=watch) follows *Emerald Canopy Skyward*. At 1:43 the camera drops through the clouds above Rhea's snowfields, then flies between amber trees, under the jungle canopy and down a reed-lined channel. **Space** pauses or resumes the music and flight together. **L** toggles labels and instruments. **G** opens graphics settings.
+
 **Continue game** resumes your saved flight. To start fresh, press **H → New game → Default system** in flight. The default seed `1A040262` starts you above Kestia, an archipelago world with seven planets in its system. Your first delivery takes you from June Terminal to Vela Mill on the coast.
+
+To visit the new planets, choose **H → New game → Biome atlas**. In `B-1A002956`, Ferrum has autumn woods, Iona has tropical valleys, Maia has snowfields and Selene has swamps. **Randomize** keeps you in atlas systems until you switch back to **Default system** or enter a regular seed. Each `B-` code has its own save, separate from the eight-digit world with the same suffix.
+
+For a quick look without starting a campaign, open **H → Developer tools → Shots** and choose a ground view or vista. The eight biome previews work offline. Select **Explore** to start walking.
 
 Use **H** for Settings, **M** for the map and **B** for Operations. Menus pause flight. In Settings, **General** groups display, audio and gameplay preferences. **Graphics** opens the live preview for effects, bloom and colour. **Shortcuts** lists keys by activity.
 
@@ -109,9 +115,9 @@ Give the `.meridian-race.json` file to the agent making the trailer. It includes
 
 ## Music
 
-Open **H → General → Audio** to adjust **Music** from 0 to 100%. The default is 80%. The switch beside the slider mutes the music and remembers your level. These controls also apply to the cinematic tour.
+Open **H → General → Audio** to adjust **Music** from 0 to 100%. The default is 80%. The switch beside the slider mutes the music and remembers your level. These controls also apply to the cinematic tour. You can mute its soundtrack and still see the flight on the same timeline.
 
-Warp builds from a low swell into fast strings. A longer jump has a quieter middle passage. An approach to a surface beacon can carry the same music through atmospheric entry. Routine actions leave the current track playing. Each of the 18 story scenes has a sequence of passages that crossfade as the conversation continues. Some change with your choices. Races use Hyperdrive Grand Prix. You get about four seconds to hold **W** before the countdown begins. The kick lands on **GO** and the high-energy section loops until the finish. See [the listening notes](features/SCORE.md) for all eight recordings and where they play.
+Warp builds from a low swell into fast strings. A longer jump has a quieter middle passage. An approach to a surface beacon can carry the same music through atmospheric entry. Routine actions leave the current track playing. Each of the 18 story scenes has a sequence of passages that crossfade as the conversation continues. Some change with your choices. Races use Hyperdrive Grand Prix. You get about four seconds to hold **W** before the countdown begins. The kick lands on **GO** and the high-energy section loops until the finish. The [listening notes](features/SCORE.md) cover the tour, the race and the seven travel and story recordings.
 
 ## Operations
 
@@ -143,7 +149,7 @@ Open **H → Developer tools**. Choose **Play chapter** to start any of the 12 m
 
 Use **Weather** and **Time of day** in the same window to preview conditions on the current planet. The storm option depends on the climate. Each hour sets the sun relative to your location when you select it. Fly around the planet to follow the sunset. **Reset** restores automatic weather and the original sun for that planet. These settings last for the current tab and leave the mission clock and checkpoint alone.
 
-Under **Shots**, choose **Vista**, **Ground** or **Summit** to [preview a surface walk](tools/CAPTURE.md#preview-a-shot-in-the-browser). When opening the HTML directly, choose the matching JSON file from `tools/shots/`. Press **Space** to pause, **→** to advance one frame or **Explore** to walk around.
+Under **Shots**, the original **Vista**, **Ground** and **Summit** [surface walks](tools/CAPTURE.md#preview-a-shot-in-the-browser) also support external plans. When opening the HTML directly, choose the matching JSON file from `tools/shots/`. Press **Space** to pause, **→** to advance one frame or **Explore** to walk around.
 
 The [capture runner](tools/CAPTURE.md) can launch any of those starts, select a specific shot, or stage a custom flight or walk. Use `"effects": true, "chatter": false` for game sounds without character speech. It steps the game at the requested frame rate and records the actual rendered frames. See the [summit walk](tools/shots/summit.json), [field cutscene](tools/shots/scene.json) and [Meridian capture skill](.agents/skills/meridian-capture/SKILL.md).
 

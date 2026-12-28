@@ -68,6 +68,37 @@ async function test(){
   await page.waitForFunction(()=>MeridianCapture.inspect().mode==='wild',null,{timeout:60000})
   assert.equal(await page.evaluate(()=>localStorage.length),0)
   console.log('Summit pause, step and scripted walk verified')
+
+  // The atlas is packed with the game, including the two shore tripods.
+  // A direct file launch should need neither a web server nor a picker.
+  await page.goto(pathToFileURL(game).href+'?shot=swamp-ground&frame=8')
+  await page.waitForSelector('#shot-play:enabled',{timeout:60000})
+  await wait(8)
+  const atlas=await page.evaluate(()=>({
+   shots:atlasShots,code:worldCode(seed),names:planets.slice(0,4).map(p=>p.biome),
+   low:worldCode(readCode('b-00000000')),high:worldCode(readCode('B-ffffffff')),
+   seedKeys:[seed,seed>>>0].map(checkpointKey),
+   original:systemPlan(seed>>>0).every(p=>p.habitat===0),
+   invalid:readCode('B-1234')
+  }))
+  assert.equal(atlas.code,'B-1A002956')
+  assert.equal(atlas.low,'B-00000000')
+  assert.equal(atlas.high,'B-FFFFFFFF')
+  assert.equal(atlas.invalid,null)
+  assert.equal(atlas.original,true)
+  assert.notEqual(...atlas.seedKeys)
+  assert.deepEqual(atlas.names,['Forest','Jungle','Snowfields','Swamp'])
+  assert.equal(Object.keys(atlas.shots).length,8)
+  for(const [name,plan] of Object.entries(atlas.shots))assert.deepEqual(plan,require(shot(name)))
+  const [x,,z]=atlas.shots['swamp-ground'].dolly.eye[0][1]
+  await page.click('#shot-explore')
+  const at=await page.evaluate(()=>MeridianCapture.inspect().walker)
+  assert.ok(Math.hypot(at[0]-x,at[2]-z)<.01,'Explore must start at the photographed bank')
+  await page.keyboard.down('w')
+  await page.waitForFunction(p=>MeridianCapture.inspect().walker[2]!==p[2],at)
+  await page.keyboard.up('w')
+  assert.equal(await page.evaluate(()=>localStorage.length),0)
+  console.log('Atlas codes, biospheres, offline plans and walking from a tripod verified')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

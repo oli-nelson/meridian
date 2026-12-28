@@ -39,10 +39,46 @@ async function inspect(browser,shot,probe){
 function tour(){
  const path=tourPath(),last=path.jumps.at(-1),world=last.port.planet
  let margin=Infinity,clearance=Infinity,closing=Infinity,rate=0
+ let nearest=Infinity,nearestFrame,shore=Infinity,shoreFrame,pan=0,metres=-1
+ const jumps=path.jumps.map(({begin,end})=>[Math.round(begin*60),Math.round(end*60)])
+ const descent=[],lowFrames=[0,0,0,0]
+ let coastMin=Infinity,coastMax=0
  const prev=Q()
  for(let i=0;i<180*60;i++){
   const t=i/60
   path.sample(t)
+  const travelled=path.distance(t)
+  if(travelled<metres)throw Error('Odometer reversed at '+t)
+  metres=travelled
+  if(i>=70*60&&i<=80*60){
+   const distance=pos.distanceTo(ports[54].pos)
+   if(distance<nearest){nearest=distance;nearestFrame=i}
+  }
+  if(i===96*25){
+   const at=local(ports[15],pos)
+   if(Math.abs(at.x)>.1||Math.abs(at.z-38)>.1)throw Error('Missed the outer door on beat 96')
+  }
+  if(t>100&&t<=175){
+   pan=Math.max(pan,prev.angleTo(rot)*60)
+   const q=pos.clone().sub(world.pos),alt=q.length()-world.radius
+   if(alt<shore){shore=alt;shoreFrame=i}
+   if(alt<1800){
+    const land=cosmos.height(world,q.normalize())
+    if(q.dot(last.port.normal)<.996)throw Error('Outside the Oriel valley')
+    const height=alt-land,water=cosmos.isWater(world,q)
+    if([264,304,344,384].includes(i/25))descent.push({land,clearance:height,water})
+    // Count sustained passes at the actual surface. A high flyover
+    // that happens to cross the right elevation bands is insufficient.
+    if(land>800&&height<17)lowFrames[0]++
+    if(land>200&&land<400&&height<6)lowFrames[1]++
+    if(land>20&&land<115&&height<7)lowFrames[2]++
+    if(water&&height<3)lowFrames[3]++
+   }
+   if(t>=125&&t<=129||t>=141&&t<=145){
+    coastMin=Math.min(coastMin,vel.length())
+    coastMax=Math.max(coastMax,vel.length())
+   }
+  }
   for(const p of planets){
    const n=pos.clone().sub(p.pos),alt=n.length()-p.radius
    if(alt<6100)clearance=Math.min(clearance,alt-levelAt(p,n.normalize()))
@@ -55,7 +91,8 @@ function tour(){
   }
   prev.copy(rot)
  }
- return {port:last.port.name,clearance,closing,marginDegrees:margin*180/Math.PI,peakDegreesPerSecond:rate*180/Math.PI}
+ return {port:last.port.name,clearance,closing,marginDegrees:margin*180/Math.PI,peakDegreesPerSecond:rate*180/Math.PI,
+  jumps,nearestFrame,shore,shoreFrame,descent,lowFrames,coastMin,coastMax,pan:pan*180/Math.PI}
 }
 
 // Observe the actual target writes. A partially populated chart must
@@ -279,6 +316,20 @@ async function main(){
   const path=await inspect(browser,null,tour)
   assert.equal(path.port,'Oriel Depot')
   assert.ok(path.clearance>1&&path.closing>0&&path.marginDegrees>0&&path.peakDegreesPerSecond<32,'Invalid last warp approach or obstructed route')
+  // Emerald Canopy Skyward, 144 bpm at 60 fps. Check the actual rail,
+  // including both bends into the valley and the glide over the lagoon.
+  assert.deepEqual(path.jumps,[[32,56],[128,152],[208,228]].map(pair=>pair.map(beat=>25*beat)))
+  // The lens tracks the terraces from beat 183. Closest approach is
+  // one beat later, as the camera passes the centre of the works.
+  assert.ok(Math.abs(path.nearestFrame-184*25)<5,'Missed the Orchid Forge pass')
+  const [snow,forest,jungle,swamp]=path.descent
+  assert.ok(snow.land>900&&snow.clearance<10)
+  assert.ok(forest.land>220&&forest.land<400&&forest.clearance<4)
+  assert.ok(jungle.land>20&&jungle.land<120&&jungle.clearance<7)
+  assert.ok(swamp.water&&path.shore>1.3&&path.shore<2&&Math.abs(path.shoreFrame/60-161)<.5)
+  assert.ok(path.lowFrames.every((n,i)=>n>=[3,7,7,8][i]*60),'Too little time inside a biome')
+  assert.ok(path.coastMin>10&&path.coastMax/path.coastMin<1.06,'Uneven speed under the canopy')
+  assert.ok(path.pan<38,'Abrupt turn on the last descent')
   const chart=await inspect(browser,null,descend)
   assert.deepEqual(chart.published,Array.from({length:16},(_,i)=>i===15))
   assert.deepEqual(chart.strips.slice(0,16),Array.from({length:16},(_,i)=>[0,i*128,2048,128]))

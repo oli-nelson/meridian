@@ -2,6 +2,7 @@
 // mountain stages, following the same seeded order around the system.
 ;(()=>{
  const names={
+  Forest:'Timberline',Jungle:'Canopy Run',Snowfields:'Glacier Pass',Swamp:'Blackwater',
   Temperate:'Emerald Divide',Archipelago:'Needle Strait',Grasslands:'Golden Vale','Cloud forest':'Cloudbreak',
   'Red desert':'Copper Cut','Salt flats':'Salt Rush','Ochre canyons':'Serpent Gorge',
   Glacial:'Frostbite','Ice shelf':'White Horizon',Volcanic:'Cinder Run','Basalt peaks':'Black Spires','Slate mesas':'Slate Narrows'

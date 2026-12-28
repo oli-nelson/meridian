@@ -1,0 +1,89 @@
+{
+  "world": "B-1A002956",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "frames": 261,
+  "start": {
+    "time": 182,
+    "surface": {
+      "planet": 1,
+      "offset": [
+        -6563005.447905084,
+        556510.6428926208,
+        431445.3572247327
+      ],
+      "rotation": [
+        0.024078641912245104,
+        0.02212330145126944,
+        0.676213443101341,
+        0.7359797265588146
+      ]
+    },
+    "walk": {
+      "area": "wild",
+      "x": 426.24,
+      "z": 1107.43
+    },
+    "features": {
+      "pip": {
+        "sleepy": true
+      }
+    },
+    "sun": [
+      176,
+      32
+    ]
+  },
+  "camera": {
+    "level": [
+      [
+        0,
+        1
+      ]
+    ],
+    "yaw": [
+      [
+        0,
+        344
+      ]
+    ],
+    "pitch": [
+      [
+        0,
+        -14
+      ]
+    ],
+    "fov": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  "inputs": [
+    {
+      "frame": 0,
+      "expect": "wild"
+    },
+    {
+      "frame": 260,
+      "expect": "wild"
+    }
+  ],
+  "scale": 100,
+  "lossless": true,
+  "motion": false,
+  "hud": false,
+  "grade": {
+    "sharp": 4,
+    "haze": 79,
+    "contrast": 104,
+    "bloomPercent": 48,
+    "warmth": 17,
+    "exposure": 2,
+    "blacks": 0,
+    "gamma": 106,
+    "saturation": 97
+  }
+}

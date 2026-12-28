@@ -1,7 +1,7 @@
 // Browser transport for the external surface walks. The offline recorder
 // drives MeridianCapture itself and never starts this player.
 async function previewShot(){
- const names=['vista','ground','summit']
+ const names=['vista','ground','summit',...Object.keys(atlasShots)]
  const bar=document.createElement('section')
  bar.id='shot-preview'
  bar.setAttribute('aria-label','Shot preview')
@@ -30,6 +30,7 @@ async function previewShot(){
  const path='tools/shots/'+shotName+'.json'
  document.title='Meridian · '+shotName+' preview'
  async function load(){
+  if(Object.hasOwn(atlasShots,shotName))return atlasShots[shotName]
   if(location.protocol!=='file:'){
    const response=await fetch(path,{cache:'no-store'})
    if(!response.ok)throw Error('Could not load '+path+' ('+response.status+')')
@@ -74,7 +75,7 @@ async function previewShot(){
  try{
   status.textContent='Loading '+path
   const plan=await load()
-  if(!plan.start?.walk||!plan.start.surface||plan.replay||plan.dolly||
+  if(!plan.start?.walk||!plan.start.surface||plan.replay||plan.dolly&&!Object.hasOwn(atlasShots,shotName)||
      ![plan.width,plan.height].every(n=>Number.isInteger(n)&&n>0&&n<=4096))
    throw Error('Expected a surface walk in '+path)
   if(readCode(plan.world)!==seed)throw Error('Use ?shot='+shotName+'&world='+plan.world)
@@ -89,7 +90,7 @@ async function previewShot(){
  const target=clamp(parseInt(shotQuery.get('frame'),10)||0,0,end)
  let current=-1,playing=!shotQuery.has('frame'),single=false,next=0
  bar.innerHTML=`
-  <div class="shot-title"><small>Meridian · Shot</small><strong>${shotName}</strong></div>
+  <div class="shot-title"><small>Meridian · Shot</small><strong>${shotName.replace('-',' · ')}</strong></div>
   <div class="shot-timeline"><output></output><progress aria-label="Shot progress" max="${frames}"></progress></div>
   <div class="shot-actions">
    <button id="shot-restart" title="Start over">Restart</button>
@@ -124,6 +125,16 @@ async function previewShot(){
  step.onclick=()=>{playing=false;single=true}
  bar.querySelector('#shot-hide').onclick=()=>{bar.hidden=true}
  explore.onclick=()=>{
+  if(shotPlan.dolly){
+   // The tripod and the landed pilot share the hull's local frame.
+   // Step down to the bank beneath the camera and keep its heading.
+   const inverse=rot.clone().invert()
+   const {x,z}=eye.clone().sub(pos).applyQuaternion(inverse)
+   const dir=ahead.clone().applyQuaternion(camera.quaternion).applyQuaternion(inverse)
+   walker.set(x,1.65+wildLevel(x,z),z)
+   yaw=Math.atan2(-dir.x,-dir.z)
+   pitch=clamp(Math.asin(clamp(dir.y,-1,1)),-1.47,1.47)
+  }
   exploringShot=true
   releaseControls()
   game.inert=false

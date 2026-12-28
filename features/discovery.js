@@ -5,6 +5,10 @@
  const fieldKinds=['rock','flora','ocean']
  const kindNames={orbit:'Orbital survey',air:'Atmosphere',squall:'Severe weather',rock:'Geology',flora:'Plant life',ocean:'Marine life',wing:'Sky fauna'}
  const samples={
+   Forest:['Root amber','Copper fern','Hollow kite','Each spring a new frond unfurls under the old one. The copper scales keep frost away from its tip.'],
+   Jungle:['Emerald schist','Rope orchid','Crown glider','A single thread of root can reach the ground from the tallest tree. New leaves fan out along its length.'],
+   Snowfields:['Frost agate','Snow lantern','White racer','Light passes through the snow to a bulb beneath it. The first sign of a flower is a ring of meltwater.'],
+   Swamp:['Bog iron','Raft lily','Delta skimmer','Air pockets hold the leaves above water. Their fine roots slow the current enough to build islands of silt.'],
    'Temperate':['Honey quartz','Lantern cane','Orchard kite','Clouds of sweet spores collect behind each cup. The kites feed on them just before rain.'],
    'Red desert':['Wind glass','Rust sundial','Dune sail','Copper scales face the cold sky at night. Water condenses on their edges and collects at the root.'],
    'Glacial':['Mirror shale','Bluefire spindle','Frost ribbon','Dark needles melt pockets of snow. When the water freezes again the roots crack the ice a little deeper.'],

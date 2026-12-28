@@ -4,7 +4,16 @@ The runner opens a temporary Chromium profile on the packed game and advances on
 
 ## Preview a shot in the browser
 
-Open **H → Developer tools → Shots** and select **Vista**, **Ground** or **Summit**. Each opens a silent preview in a separate tab. If you opened `meridian.html` directly, select the matching file from `tools/shots/` when prompted. Restarting a local file preview asks for the file again.
+Open **H → Developer tools → Shots**. Each view opens a silent preview in a separate tab. The four biome pairs are embedded in `meridian.html` and work offline in world `B-1A002956`. Run `python3 tools/pack.py` after editing their plans.
+
+| Planet | Ground | Vista |
+|---|---|---|
+| Ferrum | [Forest floor](../meridian.html?shot=forest-ground) | [Wooded hills](../meridian.html?shot=forest-vista) |
+| Iona | [Jungle plants](../meridian.html?shot=jungle-ground) | [Canopy valley](../meridian.html?shot=jungle-vista) |
+| Maia | [Drifts](../meridian.html?shot=snow-ground) | [Snowfields](../meridian.html?shot=snow-vista) |
+| Selene | [Waterline](../meridian.html?shot=swamp-ground) | [Wetlands](../meridian.html?shot=swamp-vista) |
+
+The original **Vista**, **Ground** and **Summit** plans are external. If you opened `meridian.html` directly, select the matching file from `tools/shots/` when prompted. Restarting one of these local file previews asks for the file again.
 
 For automatic loading, serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and open [Vista](http://127.0.0.1:8000/meridian.html?shot=vista), [Ground](http://127.0.0.1:8000/meridian.html?shot=ground) or [Summit](http://127.0.0.1:8000/meridian.html?shot=summit). Reload to pick up JSON edits without repacking. These shots use world `1A002956`. If you change the world in a plan, supply the matching `&world=...` in the URL.
 
@@ -54,7 +63,17 @@ The [Ferrum flyover](shots/fly.json) holds the camera for 86 warm-up frames, the
 
 The [Kestia approach](shots/kestia.json) starts in the cockpit at 43 km above Haze Works, before the first landing. Check frame 0 for visible terrain below the bright horizon and frame 60 for the settled cockpit view. Run `node tools/capture.cjs tools/shots/kestia.json captures/kestia --stills 0,60` to capture both. Use `node tools/terrain-bench.cjs kestia` to time this view in flight.
 
-Each JSON line reports the browser, GPU, actual dimensions, mean, median, 95th percentile, maximum, count above 16 ms and time for frame 90. The process exits unsuccessfully if a sampled frame exceeds 16 ms, the rendering context fails, or the view or resolution is wrong. Supply `both`, `ground` or `vista` followed by a sample count of at least 31 to change the run, for example `node tools/terrain-bench.cjs both 240`.
+Each JSON line reports the browser, GPU, actual dimensions, mean, median, 95th percentile, maximum, count at or above 16 ms and the time for frame 90 when sampled. The process exits unsuccessfully if a sampled frame takes 16 ms or more, the rendering context fails, or the view or resolution is wrong. Supply `both`, `ground` or `vista` followed by a sample count of at least 31 to change the run, for example `node tools/terrain-bench.cjs both 240`.
+
+### Save timed game frames
+
+```sh
+node tools/terrain-bench.cjs all 31 --save captures/biome-check
+```
+
+Use a new directory. `all` covers the two original Ferrum views and the eight atlas views. Select a single pair with `forest`, `jungle`, `snow` or `swamp`, or specify one shot such as `jungle-ground`. The forest floor and both swamp shots use fixed cameras. **Explore** starts on the surface beneath the camera. Use `--walk` with the other five atlas views or the original walking plans.
+
+With `--save`, the sample window ends at the plan's last frame and leaves at least 60 frames for warm-up. The benchmark reads the actual timed draw from the canvas before advancing, then encodes a native PNG. Each JSON sidecar includes the frame number, `frameMs`, every sample in `times`, camera plan, game state, browser and GPU, and SHA-256 digests of the HTML and PNG. The last draw's time and the maximum across the window measure different things.
 
 ## Start a mission or a scene
 
@@ -152,6 +171,7 @@ Check `focus` and `commodity` in the map log and `target` after closing it. The 
 - Set `frames` explicitly. Defaults are `width` 1920, `height` 1080 and `fps` 60. Use even dimensions and an integer rate from 10 to 120. `scale` controls internal render percentage (25–200). `grade` accepts the game's graphics settings shown in the summit plan.
 - The default reads the WebGL canvas without HUD. `lossless: true` uses temporary PNGs in place of high-quality JPEGs. Both produce H.264 MP4 with Lanczos scaling and BT.709 tags. `hud: true` captures the whole viewport, including dialogue and menus. Browser UI transitions can follow wall time.
 - `effects: true` renders game sounds offline in stereo at 48 kHz. Computer announcements are off.
+- To balance effects under a separate recording, use `effectsGain` with increasing `[seconds, linear gain]` pairs. The recorder holds the first and last values and interpolates between them. Times run from the start of the tour for a tour excerpt, or from the start of the take otherwise. Omit this option with `score: true`, which mixes music and effects in the game.
 - With effects enabled, `"chatter": false` mutes generated speech sounds for Pip, the player and NPCs. Subtitles, scene timing and other effects continue. Omit `chatter` to include speech sounds. Capture settings are independent of player preferences.
 - To change chatter during a take, add `{"frame": 120, "chatter": false}` to `inputs` and use `{"frame": 240, "chatter": true}` to restore it. The change applies before that frame. `state.chatter` reports whether speech sounds are enabled. With `effects` off, they stay muted.
 - Use `score: true` to record the game's musical cues and scene transitions. For a manually timed soundtrack, omit `score` and add `music` with a `track` such as `"Stellar_Horizon"`, `offset` in seconds and linear `gain`. Select a section long enough for the take from the [eight recordings](../features/SCORE.md). The encoder fades the mix at both ends and limits peaks.
@@ -411,9 +431,15 @@ For example, this lens sits beside the racing line on Emerald Divide. The ship r
 
 In the log, inspect `replay.t`, `replay.position`, `replay.rotation`, `replay.rivals` and the usual `race` telemetry. A rival with `scale` at or below 0.001 is unavailable as a camera subject at that moment. Scout in the player view first and select a span with the rival visible. `effects: true` reconstructs sound from the recorded flight. `score: true` cues the race music at `from` and plays at natural speed. For a montage with slow-motion inserts, render effects per take and lay one continuous music track under the edit.
 
+## Check the live tour
+
+Choose **Cinematic tour** from the main menu. On Rhea, one continuous spline passes through four biomes. At 60 fps, check the snow saddle at frame 6600, the autumn forest at 7600, the jungle at 8600 and the swamp at 9600. The closing chord is at 10500. The [listening notes](../features/SCORE.md#cinematic-tour) include the other cues.
+
+`node tools/tour-test.cjs` opens the title-screen player, checks the embedded master, simulates uneven audio delivery at 60 and 120 Hz, exercises pause, labels and replay and returns to the game. `node tools/terrain-motion-test.cjs` checks the warps, airlock and Orchid Forge timing, time spent near each surface, flight clearance, speed through both forests, angular speed and distance travelled.
+
 ## Film a continuous crossing
 
-A plan with `"tour": 10` starts the cinematic tour at second 10. The isolated renderer uses the same Hermite path, sky, drive, pressure doors and in-game sound effects as the live tour. There are no title or transport overlays. This gives a clean take with an independent soundtrack. The example runs from Caspian Exchange around Mira through the warp to Rhea, then across the coast to the broker at Birch.
+A plan with `"tour": 10` starts the cinematic tour at second 10. The isolated renderer uses the same Hermite path, sky, drive, pressure doors and in-game sound effects as the live tour. The default take has a clean view and an independent soundtrack. Set `tourLabels` to true for the title cards and timed location labels. The recorder omits the transport controls, playback bar and flight instruments. The example runs from Caspian Exchange around Mira through the warp to Rhea, then across the coast to the broker at Birch.
 
 ```json
 {
@@ -425,6 +451,24 @@ A plan with `"tour": 10` starts the cinematic tour at second 10. The isolated re
 With `effects: true`, the offline mixer follows the same warp and atmospheric loops as the live tour. Check a sustained stretch of the jump and another over the coast separately from the launch and arrival cues.
 
 The interval must fit inside the 180-second tour. Omit `start`, `world`, `scene`, `chapter`, `inputs`, `score` and `hud`. The tour uses its own world, `000E3842`. Log entries report the path clock in `time`, cumulative spline length in `metres`, speed in m/s and altitude in metres. Subtract the first distance for a trip counter. For custom drivers use `?capture=1&cinematic=capture` with this plan. A browser without GPU access can try `MERIDIAN_SOFTWARE=1` with a local Chromium headless shell for trusted, offline takes. Software rendering can be substantially slower.
+
+### Render the labelled 24 fps tour
+
+The complete crossing lasts three minutes. This plan exports 4,320 frames with the recording used by the title-screen player and the game’s spatial sound effects.
+
+```json
+{
+  "tour": 0, "frames": 4320, "fps": 24, "width": 1920, "height": 1080,
+  "scale": 150, "lossless": true, "tourLabels": true, "tourSamples": 16,
+  "effects": true, "effectsGain": [[40, 0.32], [62, 0.88]],
+  "music": {"track": "25-Emerald-Canopy-Skyward", "gain": 1.31},
+  "log": true
+}
+```
+
+Save this as `tour.json` and run `node tools/capture.cjs tour.json tour.mp4` from the repository root. For a shorter excerpt, set `music.offset` to the same time as `tour` and adjust `frames`.
+
+`tourSamples` accepts 1–32 real camera samples per output frame. The default is 1. Higher values integrate light over a half-frame exposure ending on the exact cue. The first frame holds the requested starting pose. This needs floating-point colour buffers and increases render time. Labels remain sharp because the browser draws them after the exposure. With `tourLabels`, use the runner or request `screen` output and capture the browser viewport. The log records the active location in `label`.
 
 ## Follow a glider
 
